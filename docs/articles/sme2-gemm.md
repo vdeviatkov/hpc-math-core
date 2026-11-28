@@ -461,25 +461,12 @@ so FP64 uses Mc = 512 for the same 8 MiB A block. Against the B-resident
 sizing, the default is 11% faster at N = 4096 and 4% at 2048 in FP32, 7%
 and 3% in FP64.
 
-The optimum also depends on the matrix size, so for each size there is a
-best Mc, Kc and Nc, and a kernel can choose them per call from M, N and K.
-The same sweep at each N, FP32, best sizes against the fixed choice:
-
-| N | Best for this N (Mc, Kc, Nc) | GFLOP/s | Fixed (1024, 2048, 4096) | Gain |
-|---|---|--:|--:|--:|
-| 512 | 1024, 4096, 2048 | 1,127 | 1,125 | +0.2% |
-| 1024 | 256, 2048, 2048 | 1,579 | 1,466 | +7.8% |
-| 2048 | 512, 4096, 4096 | 1,508 | 1,472 | +2.4% |
-| 4096 | 512, 4096, 4096 | 1,584 | 1,565 | +1.3% |
-
-With the blocks compiled in, the N = 1024 advantage disappears (256 ×
-2048 × 2048: 1,575 against 1,574 GFLOP/s), so the gap in the run-time
-sweep reflects run-time loop bounds more than the blocks. Tuning block
-sizes empirically is an established practice: ATLAS, for example,
-searches them for each machine when it is installed. For square matrices
-on this machine the fixed set is within 0.6% of the best compiled-in
-blocks, so `gemm_sme` keeps it. The sweep covered square matrices only;
-strongly non-square shapes may have optima further from the fixed set.
+Choosing the blocks per call from M, N and K gains nothing measurable for
+square matrices here: with the blocks compiled in, the best block for each
+N is within 0.6% of the fixed set, so `gemm_sme` keeps it. The sweep
+covered square matrices only; strongly non-square shapes may have optima
+further from it
+([data](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/sme2-gemm/README.md)).
 
 ## Step 4: packing A and B — 1,645 GFLOP/s, no cliff
 
@@ -687,19 +674,19 @@ libraries are called through thin wrappers:
 [`gemm_kleidiai`](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/kleidiai.hpp) and, for Accelerate's
 `cblas_sgemm` / `cblas_dgemm`, [`gemm_amx`](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/amx.hpp).
 
-| One thread | N = 256 | 512 | 1024 | 2048 | 4096 | best, % of one unit's peak |
+| One thread | N = 256 | 512 | 1024 | 2048 | 4096 | % of one unit's peak at N = 4096 |
 |---|--:|--:|--:|--:|--:|--:|
-| NEON, blocked, register-tiled, FP32 ([part 1](simd-gemm.md)) ¹ | 123 | 124 | 121 | — | 102 | 86% of NEON's ~144 |
+| NEON, blocked, register-tiled, FP32 ([part 1](simd-gemm.md)) ¹ | 123 | **124** | 121 | — | 102 | 71% of NEON's ~144 |
 | `gemm_sme`, FP32 | 770 | 1,323 | 1,556 | 1,546 | **1,600** | 82% |
-| Arm KleidiAI, FP32 | 1,072 | 1,509 | 1,694 | 1,560 | 1,099 | 86% |
-| Apple Accelerate, FP32, single thread | 1,707 | 1,697 | 1,653 | 1,704 | 1,599 | 87% |
-| `gemm_sme`, FP64 | 320 | 407 | **433** | 422 | 431 | 87% |
-| Apple Accelerate, FP64, single thread | 461 | 423 | 366 | 394 | 394 | 92% |
+| Arm KleidiAI, FP32 | 1,072 | 1,509 | **1,694** | 1,560 | 1,099 | 56% |
+| Apple Accelerate, FP32, single thread | **1,707** | 1,697 | 1,653 | 1,704 | 1,599 | 81% |
+| `gemm_sme`, FP64 | 320 | 407 | **433** | 422 | 431 | 86% |
+| Apple Accelerate, FP64, single thread | **461** | 423 | 366 | 394 | 394 | 79% |
 
-| All cores (Accelerate's default) | N = 256 | 512 | 1024 | 2048 | 4096 | best, % of two units' peak |
+| All cores (Accelerate's default) | N = 256 | 512 | 1024 | 2048 | 4096 | % of two units' peak at N = 4096 |
 |---|--:|--:|--:|--:|--:|--:|
-| Apple Accelerate, FP32, all cores | 1,717 | 2,581 | 3,207 | 3,231 | 3,162 | 82% |
-| Apple Accelerate, FP64, all cores | 463 | 784 | 830 | 788 | 794 | 83% |
+| Apple Accelerate, FP32, all cores | 1,717 | 2,581 | 3,207 | **3,231** | 3,162 | 81% |
+| Apple Accelerate, FP64, all cores | 463 | 784 | **830** | 788 | 794 | 79% |
 | `gemm_sme_mt`, FP32, 8 threads ² | 392 | 1,659 | 2,781 | 3,116 | **3,487** | 89% |
 | `gemm_sme_mt`, FP64, 8 threads ² | 291 | 626 | 761 | 896 | **910** | 91% |
 

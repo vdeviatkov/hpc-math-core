@@ -231,11 +231,11 @@ loop is 30 instructions (`VDPBF16PS` compiles without the copies).
 
 All three kernels in one session:
 
-| GFLOP/s or GOP/s | N = 256 | 1,024 | 2,048 | 4,096 | best, % of peak |
+| GFLOP/s or GOP/s | N = 256 | 1,024 | 2,048 | 4,096 | % of peak at N = 4,096 |
 |---|--:|--:|--:|--:|--:|
-| FP32, `gemm_simd_blocked<Zmm>` | **325** | 311 | 302 | 295 | 91% |
-| bf16 | 619 | **638** | 606 | 574 | 90% |
-| INT8 | 824 | **1,138** | 1,138 | 1,038 | 79% |
+| FP32, `gemm_simd_blocked<Zmm>` | **325** | 311 | 302 | 295 | 82% |
+| bf16 | 619 | **638** | 606 | 574 | 81% |
+| INT8 | 824 | **1,138** | **1,138** | 1,038 | 72% |
 
 At N = 4,096 bf16 is 1.9× and INT8 3.5× faster than FP32; best size
 against best size, 2.0× and 3.5×, against peak ratios of 2.0 and 4.0.
@@ -261,13 +261,13 @@ granularity of 2 × 2 tiles. `FMLAL` uses a 4 × 6 tile and `FMLA .8h` a
 FP32 kernel uses 6 × 4;
 [sweeps](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/kernels/sizing.md)).
 
-| GFLOP/s or GOP/s | N = 256 | 1,024 | 2,048 | 4,096 | best, % of peak |
+| GFLOP/s or GOP/s | N = 256 | 1,024 | 2,048 | 4,096 | % of peak at N = 4,096 |
 |---|--:|--:|--:|--:|--:|
-| FP32, `gemm_simd_blocked<Q>` | **122** | 121 | 118 | 100 | 90% |
+| FP32, `gemm_simd_blocked<Q>` | **122** | 121 | 118 | 100 | 74% |
 | bf16, `BFMMLA` | 65 | 65 | **66** | **66** | 93% |
 | fp16 → FP32, `FMLAL` | 117 | 122 | **123** | **123** | 86% |
-| fp16 → fp16, `FMLA .8h` | 213 | 235 | **236** | 233 | 88% |
-| INT8, `SMMLA` | 444 | 490 | **501** | 484 | 98% |
+| fp16 → fp16, `FMLA .8h` | 213 | 235 | **236** | 233 | 87% |
+| INT8, `SMMLA` | 444 | 490 | **501** | 484 | 95% |
 
 (All rows from one session, each kernel at its measured tile
 and cache block;
@@ -296,9 +296,9 @@ now of 32-bit words that each carry G inputs; B by zipping G rows together.
 The blocks keep part 2's sizes in bytes: Kc = 4,096 16-bit or 8,192 INT8
 elements, so an A block is still 8 MiB.
 
-| GFLOP/s or GOP/s, one thread | N = 256 | 1,024 | 2,048 | 4,096 | best, % of peak |
+| GFLOP/s or GOP/s, one thread | N = 256 | 1,024 | 2,048 | 4,096 | % of peak at N = 4,096 |
 |---|--:|--:|--:|--:|--:|
-| FP32, `gemm_sme` | 767 | 1,575 | 1,584 | **1,614** | 82% |
+| FP32, `gemm_sme` | 767 | 1,575 | 1,584 | **1,614** | 80% |
 | fp16 → FP32 | 969 | 1,751 | 1,842 | **1,854** | 92% |
 | bf16 → FP32 | 972 | 1,752 | 1,848 | **1,853** | 92% |
 | INT8 → INT32 | 1,604 | 3,377 | 3,676 | **3,726** | 92% |
@@ -311,7 +311,7 @@ although their peak is the same. With the same block sizes in bytes, every k ste
 micro-kernel loads the same 256 bytes of A and B but performs twice the
 multiply-adds, and packing moves half the bytes per operation; the FP32
 kernel's losses to loads and packing shrink, and the widening kernels
-run closer to the unit's peak (92% against 82%). INT8 doubles the
+run closer to the unit's peak (92% against 80% at N = 4,096). INT8 doubles the
 arithmetic and keeps the same efficiency: 2.3× the FP32 kernel at N = 2,048.
 
 ## The GPU kernel
@@ -502,7 +502,8 @@ because all three accumulate the same `mma` instructions in the same k order.
   the GPU rows would differ there.
 - **The M4 ran with background load** (load average 2–11 across runs). Repetitions
   agreed within 1%, but treat M4 figures as ±5%, as in parts 1–2.
-- **The Zen 5 INT8 kernel** reaches 79% of its peak against bf16's 90%.
+- **The Zen 5 INT8 kernel** reaches 79% of its peak at its best sizes
+  (N = 1,024 and 2,048) against bf16's 90% (N = 1,024).
   Counted with `perf`, it issues 1.56 other instructions (loads,
   broadcasts, the sign flip) per `VPDPBUSD` against bf16's 0.95 per
   `VDPBF16PS`; at an IPC of 4.1 that allows 1.6 multiply-accumulates per
