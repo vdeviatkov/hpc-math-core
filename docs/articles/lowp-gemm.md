@@ -1,27 +1,26 @@
 ---
 title: "Matrix Multiplication in bf16, fp16, INT8 and FP8: What Changes on CPUs, SME2 and Tensor Cores"
-description: "The same GEMM in five low-precision formats on Apple M4 (NEON, SME2), AMD Zen 5 (AVX-512) and an RTX 5080. Measured peaks per format, the kernel changes each format forces, and what each costs in accuracy: bf16 is slower than FP32 on M4 NEON, 16-bit inputs gain nothing on M4 SME2, and FP8 runs at full rate on the RTX 5080 only through the block-scaled instruction."
+description: "Compare bf16, fp16, INT8 and FP8 matrix multiplication on Apple M4, AMD Zen 5 and RTX 5080, including kernel changes, measured speed and accuracy."
 date: 2026-10-16
 series_part: 5
 permalink: /articles/lowp-gemm.html
 ---
 # Matrix multiplication in bf16, fp16, INT8 and FP8: what changes on CPUs, SME2 and Tensor Cores
 
-*Apple M4 Max (one P-core and its SME2 unit), AMD Ryzen 9 9950X (one Zen 5
-core) and an NVIDIA RTX 5080. Every number was measured on those machines;
-the code is in [hpc-math-core](https://github.com/vdeviatkov/hpc-math-core).
-This part changes only the number format of the kernels built in parts 1, 2
-and 4.*
+*Measured on an Apple M4 Max (one P-core and its SME2 unit), an AMD Ryzen 9
+9950X (one Zen 5 core) and an NVIDIA RTX 5080. The code is in
+[hpc-math-core](https://github.com/vdeviatkov/hpc-math-core). This part
+keeps the kernels of parts 1, 2 and 4 and changes only the number format.*
 
 > **Matrix multiplication, from SIMD to Tensor Cores** · 1. [SIMD on CPU cores](simd-gemm.md) · 2. [The SME2 matrix unit](sme2-gemm.md) · 3. [Cache-set conflicts](sme2-cache-associativity.md) · 4. [CUDA on an RTX 5080](cuda-gemm.md) · **5. Low-precision formats** (this article)
 
-Parts 1–4 multiplied FP32 matrices. Most matrix multiplications that run
-today, in neural-network inference and training, do not: they use 16-bit
-floats (fp16, bf16), 8-bit integers, or 8-bit floats (FP8). Halving the
-element width halves the bytes moved, and most hardware also executes the
-narrower multiply-adds faster. This article measures by how much on each
-unit of the series, shows what a kernel has to change to get it, and
-measures what each format costs in accuracy.
+Parts 1–4 used FP32 matrices. Neural-network workloads also use 16-bit
+floats (fp16 and bf16), 8-bit integers (INT8) and 8-bit floats (FP8).
+Narrower inputs reduce storage and memory traffic, but their arithmetic
+rate depends on the instruction and the accumulator format.
+
+This article measures those trade-offs on the same CPUs and GPU, explains
+the required kernel changes, and compares accuracy on controlled inputs.
 
 **Key results**
 
@@ -31,10 +30,10 @@ measures what each format costs in accuracy.
 - **The accumulator matters as much as the inputs.** Keeping the sums in
   fp16 doubles the speed on the RTX 5080 and M4 NEON, at an error that
   grows with K: 0.2% at K = 256, 1.9% at K = 16,384.
-- **FP8 runs at full rate only through the block-scaled instruction**
+- **FP8 with FP32 accumulation reaches full rate through the block-scaled instruction**
   (497 against 249 TFLOP/s), which needs an `sm_120a` build. Using it took
   Level 8's FP8 from 233 to 387 TFLOP/s.
-- **INT8 kernels:** 3,676 GOP/s on one M4 SME2 unit, 1,138 on one Zen 5
+- **INT8 kernels:** 3,726 GOP/s on one M4 SME2 unit, 1,138 on one Zen 5
   core and 419 TOP/s on the RTX 5080 (98% of NVIDIA cuBLAS). One CUDA
   kernel template serves all five formats.
 
@@ -48,16 +47,17 @@ measures what each format costs in accuracy.
 | FP8 E4M3 | 1 / 4 / 3 | 448 | 2⁻⁴ ≈ 6 × 10⁻² | FP32 |
 | INT8 | integer, with a scale | ±127 × scale | depends on the scale | INT32 |
 
-bf16 keeps FP32's exponent and drops mantissa bits, so it has FP32's
-range; fp16 keeps more mantissa and loses range. E4M3 has
+bf16 keeps FP32's exponent and drops mantissa bits, so it has the same
+range as FP32. fp16 keeps more mantissa and gives up range. E4M3 has about
 one significant decimal digit. INT8 values are integers: a real matrix is
 stored as `scale × q` with `q` in −127 … 127, and the scale is chosen per
 row, per column or per tensor.
 
-What that costs in a product, measured: A (64 × K) and B (K × 64) are FP32,
-uniform in [−1, 1), the exact product is computed in double, and each
-format rounds the inputs (or quantises them, INT8 with one scale per row
-of A and per column of B) and accumulates as the kernels below do
+To see what that costs in a product, A (64 × K) and B (K × 64) are filled
+with FP32 values uniform in [−1, 1) and the exact product is computed in
+double. Each format then rounds the inputs (INT8 quantises them, with one
+scale per row of A and per column of B) and accumulates the way the kernels
+below do
 ([`lowp_accuracy`](https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/experiments/lowp_accuracy.cpp)):
 
 | ‖C − C_exact‖ / ‖C_exact‖ | K = 256 | 1,024 | 4,096 | 16,384 |
@@ -69,23 +69,23 @@ of A and per column of B) and accumulates as the kernels below do
 | FP8 E4M3, FP32 accumulation | 3.3 × 10⁻² | 3.4 × 10⁻² | 3.4 × 10⁻² | 3.4 × 10⁻² |
 | fp16, **fp16 accumulation** | 2.3 × 10⁻³ | 4.6 × 10⁻³ | 9.5 × 10⁻³ | **1.9 × 10⁻²** |
 
-With a wide accumulator, the error is the rounding of the inputs and does
-not grow with K: each product of rounded inputs is exact in FP32, and the
-sum adds little. With an fp16 accumulator the sum's own rounding dominates
-and grows with K, past bf16's error from K ≈ 256 on. (The fp16 row rounds
-after every addition; a Tensor Core `mma` adds 16 products per
-instruction and presumably rounds less often, so it should sit below
-that row, which is the pessimistic end.) With normally distributed inputs INT8's error roughly
-doubles (1.0–1.4 × 10⁻²): a few large values stretch the scale and
-coarsen every other value. Which of these errors a workload tolerates is a
-question about the workload; this article measures the cost and the speed.
+For these inputs, wide-accumulator error is dominated by input rounding
+and stays nearly constant as K increases. This is an experimental result,
+not a general error bound. With fp16 accumulation, rounding during the sum
+becomes more significant: error rises from 0.23% to 1.9% across the tested
+K values. That row rounds after every addition; it does not model the
+internal accumulation of a Tensor Core instruction.
+
+Input distribution also matters. Normally distributed inputs raise INT8
+error to 1.0–1.4 × 10⁻²: a few large values stretch the scale and leave
+less precision for the rest. Acceptable error must be assessed for the
+intended workload.
 
 ## What a format changes in a kernel
 
 Parts 1–4 built every fast kernel the same way: a block of C held in
 registers or accumulator tiles, updated by outer products of a column
-segment of A and a row segment of B. With narrow inputs, three things
-change.
+segment of A and a row segment of B. Narrow inputs change three things.
 
 **1. The instruction becomes a short dot product.** Narrow inputs are
 multiplied into a 32-bit accumulator. To keep each 32-bit lane busy, the
@@ -98,15 +98,15 @@ widening, per lane:          c += a[k]·b[k] + a[k+1]·b[k+1]                   
                              c += a[k]·b[k] + … + a[k+3]·b[k+3]                 G = 4 (INT8)
 ```
 
-Each instruction thus does G times the multiply-adds of an FP32 FMA on the
-same register width. On SME2 the same holds per element of the outer
-product: a widening `FMOPA` adds, to each element of a 16 × 16 FP32 tile,
-a dot product of length 2 instead of a single product.
+So each instruction does G times the multiply-adds of an FP32 FMA on the
+same register width. SME2 works the same way per element of the outer
+product: a widening `FMOPA` adds a dot product of length 2, instead of a
+single product, to each element of a 16 × 16 FP32 tile.
 
-**2. Packing must group k.** The instruction needs the G values of one
-k group side by side in the register. For A, whose rows run along k, they
-already are. For B, whose rows run along n, the G values of a group are G
-rows apart, so B has to be packed with G rows interleaved:
+**2. Packing has to group k.** The instruction needs the G values of one k
+group side by side in the register. A's rows run along k, so in A they
+already are. B's rows run along n, so the G values of a group are G rows
+apart, and B has to be packed with G rows interleaved:
 
 ```text
 row-major B (k down, n across)       packed B for G = 2: each 32-bit word = one k group of one column
@@ -116,27 +116,31 @@ k2:  b20 b21 b22 b23 …
 k3:  b30 b31 b32 b33 …
 ```
 
-In part 2 packing B was an optimisation (it removed a cache-set
-conflict). Here it is a requirement: no load instruction can deliver an
-interleaved group from row-major B. And K must be padded to a multiple of
-G, with zeros, which add nothing to the sums.
+In part 2, packing B was an optimisation that removed a cache-set conflict.
+Here it's a requirement, because no load instruction can pull an
+interleaved group out of row-major B. K also has to be padded to a multiple
+of G, with zeros, which add nothing to the sums. On the CPUs both steps are
+in one routine per unit: [`pack_b`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/simd.hpp#L364-L391) for AVX-512 and NEON,
+which builds each word from G rows of B, and
+[`zip_group`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/sme.hpp#L509-L537) for SME2, which does the same with NEON
+zips.
 
-**3. The accumulator width is a choice.** fp16 inputs can be summed in
-FP32 or in fp16. Where the hardware offers both, the fp16 form is twice as
-fast, for the reason the table above shows.
+**3. The accumulator width is a choice.** fp16 inputs can be summed in FP32
+or in fp16. Where the hardware offers both, the fp16 form is twice as fast,
+with the error the table above shows.
 
-The CPU kernels below keep part 1's and part 2's structure (register tile,
+The CPU kernels below keep the structure of parts 1 and 2 (register tile,
 cache blocking, packing) and change these three things. The GPU kernel
-keeps part 4's structure.
+keeps the structure of part 4.
 
 ## The peaks
 
-Every instruction was measured as in part 1's `fma_peak`: a loop on
-constant registers with 1, 8 or 16 independent accumulators (on SME2,
-1 or 4 ZA tiles), no memory traffic
+Every instruction was measured the way part 1's `fma_peak` measures FMAs: a
+loop on constant registers with 1, 8 or 16 independent accumulators (1 or
+4 ZA tiles on SME2) and no memory traffic
 ([`lowp_peak`](https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/experiments/lowp_peak.cpp);
 GPU: [`cuda_peak`](https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/experiments/cuda_peak.cu)).
-Rates count a multiply-add as 2 operations for every format, so they
+A multiply-add counts as 2 operations in every format, so the rates
 compare directly:
 
 ![Peak multiply-add rate by input format, relative to FP32](assets/lowp-peaks.svg)
@@ -162,74 +166,94 @@ compare directly:
 | | `m16n8k32` | E4M3 → fp16 | | 497 | 8.3 |
 | | `m16n8k32` | INT8 → INT32 | | 497 TOP/s | 8.3 |
 
-(Latency is per instruction with one accumulator; on SME2, with one ZA
-tile. The FP32 rows differ from parts 1–2 because the runs and the loops
-differ: the M4 P-core ran at 4.47 GHz here, and NEON FP32's 135
-GFLOP/s is 30.2 flops per cycle, 5% below the 31.8 that part 1's
-`fma_peak` measured; the FP32 `FMOPA` peak is 2,018 GFLOP/s here and 1,963
-in part 2, where the core ran at 3.94–3.99 GHz: the SME unit gained 3%
-while the core clock gained 12%, so its rate does not follow the core
-clock, and its cycle counts here are in core cycles. Zen 5's 358 against
-part 1's 362 is run-to-run variation at the same clock (5.70–5.71 GHz).
-Every ratio in this table compares rows from the same run.)
+Latency is measured with one accumulator, or one ZA tile on SME2. Ratios
+compare measurements from the same run. FP32 peaks differ slightly from
+earlier parts: 135 versus 142 GFLOP/s for M4 NEON, 2,018 versus 1,963 for
+SME2, and 358 versus 362 for Zen 5.
 
-Three findings in this table decide everything below.
+The M4 core ran at 4.47 GHz here, compared with 3.94–3.99 GHz in part 2.
+SME throughput increased by only 3% despite a 12% higher core clock, so
+its rate does not track the core clock directly. SME latencies in this
+table are expressed in core cycles.
 
-**On the M4 the 16-bit floating-point formats buy little or nothing in
-compute.** On NEON, `FMLAL` widens 4 fp16 values per instruction, the same
-4 products as an FP32 `FMLA`, at the same rate: fp16 storage, FP32 speed.
-`BFDOT` and `BFMMLA` issue at 1 and 0.5 per cycle where FP32 FMAs issue at
-nearly 4: bf16 computes at half FP32's rate. On the SME2 unit, the widening
-`FMOPA` does twice the work of the FP32 one but takes twice as long
-(2.27 against 1.13 cycles per instruction with four tiles), so the peak is
-identical. The 16-bit formats still halve the bytes that must be loaded and
-packed, which matters below; the arithmetic is not faster.
+Three results guide the kernel design.
 
-**The accumulator width is the second axis.** On NEON, fp16 → fp16
-(`FMLA .8h`, 8 lanes) is twice FP32; fp16 → FP32 is not. On the RTX 5080,
-a GeForce card, every `mma.sync` with an FP32 accumulator runs at half
-the rate of its 16-bit-accumulator form, 124 against 249 for fp16 and 249
-against 497 for FP8, except the block-scaled FP8 form (below), which runs
-at the full 497. INT8 accumulates in INT32 and is not affected.
+**On the M4, the 16-bit float formats buy little or no compute.** On NEON,
+`FMLAL` widens 4 fp16 values per instruction, the same 4 products as an
+FP32 `FMLA`, at the same rate: fp16 storage at FP32 speed. `BFDOT` and
+`BFMMLA` issue at 1 and 0.5 per cycle, where FP32 FMAs issue at nearly 4,
+so bf16 computes at half FP32's rate. On the SME2 unit, the widening
+`FMOPA` does twice the work of the FP32 one but takes twice as long (2.27
+against 1.13 cycles per instruction with four tiles), so the peak is the
+same. The 16-bit formats still halve the bytes that have to be loaded and
+packed, which matters below. The arithmetic just isn't faster.
 
-**INT8 is the format every unit accelerates:** 3.8× FP32 on NEON, 2× on
+**The accumulator width is a second axis.** On NEON, fp16 → fp16
+(`FMLA .8h`, 8 lanes) is twice as fast as FP32, and fp16 → FP32 isn't. On
+the RTX 5080, a GeForce card, every `mma.sync` with an FP32 accumulator
+runs at half the rate of its 16-bit-accumulator form: 124 against 249 for
+fp16, and 249 against 497 for FP8. The exception is the block-scaled FP8
+form (below), which runs at the full 497. INT8 accumulates in INT32 and
+isn't affected.
+
+**INT8 is the one format every unit speeds up:** 3.8× FP32 on NEON, 2× on
 SME2, 4× on AVX-512, and the same 497 TOP/s as the fastest FP8 form on the
 GPU.
 
 ## CPU kernels
 
-The CPU kernels keep the FP32 kernels' structure: a register tile of C,
-three-level cache blocking and packing, with the k-group packing above
-and block sizes chosen in bytes. Inputs are converted before
-timing, as a real workload stores them; packing is timed, as in parts 1–2
+The CPU kernels keep the structure of the FP32 kernels: a register tile of
+C, three-level cache blocking and packing, with the k-group packing above
+and block sizes chosen in bytes. Inputs are converted before timing;
+these results assume the workload already stores them in the target format. Packing remains inside the
+timed call, as in parts 1 and 2
 ([`bench_gemm_lowp`](https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/bench_gemm_lowp.cpp)).
-Medians of 3 repetitions, one thread:
+Medians of 3 repetitions, one thread.
 
 ### Zen 5, AVX-512
 
-Code: [`gemm_simd_lowp`](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/simd.hpp) with [`ZmmDot<In>`](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/avx512.hpp).
+Code: [`gemm_simd_lowp`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/simd.hpp#L699-L704), the driver
+[`gemm_kgroup`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/simd.hpp#L562-L614), and the instruction structs
+[`ZmmDot<bf16>`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/avx512.hpp#L80-L120) and
+[`ZmmDot<int8_t>`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/avx512.hpp#L127-L166).
 
-The micro-kernel is an 8 × 2-register tile (8 rows × 32 columns of C,
-16 accumulators) with `VDPBF16PS` or `VPDPBUSD` in place of the FMA. Per
-k group it loads two vectors of packed B (one 32-bit word per column) and
-broadcasts one 32-bit word of A per row: G consecutive k of one row,
-already contiguous in row-major A, so A is read in place. Only B is
-packed, because only B's layout is wrong for the instruction.
+The micro-kernel is an 8 × 2-register tile (8 rows × 32 columns of C, 16
+accumulators) with `VDPBF16PS` or `VPDPBUSD` in place of the FMA. Per k
+group it loads two vectors of packed B (one 32-bit word per column) and
+broadcasts one 32-bit word of A per row. That word holds G consecutive k
+of one row, which are already contiguous in row-major A, so A is read in
+place. Only B needs packing to match the instruction's layout.
 
 `VPDPBUSD` multiplies *unsigned* bytes by signed bytes, and Zen 5 has no
-signed × signed form. B is packed as b + 128 (flipping each byte's sign
+signed × signed form. So B is packed as b + 128 (flipping each byte's sign
 bit makes it unsigned), A stays signed, and the accumulators of row i start
-at −128 · Σₖ A(i,k), which cancels the excess. The result is exact.
+at −128 · Σₖ A(i,k), which cancels the excess
+([row offsets](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/simd.hpp#L578-L587)). The result is exact.
 
-The intrinsic `_mm512_dpbusd_epi32` hid a compiler problem: GCC 13
-surrounds every `VPDPBUSD` with register copies of its accumulator, 61
-instructions per k group for 16 dot products. At Zen 5's two dot products
-per cycle a k group needs 8 cycles, and 61 instructions in 8 cycles is at
-the core's documented 8-wide dispatch, so the front end, not the
-dot-product units, set the pace. Written as a one-instruction `asm`, the
-loop is 30 instructions (`VDPBF16PS` compiles without the copies).
+The intrinsic `_mm512_dpbusd_epi32` exposed a compiler issue. GCC 13
+surrounds every `VPDPBUSD` with register copies of its accumulator, which
+makes 61 instructions per k group for 16 dot products. At Zen 5's two dot
+products per cycle a k group needs 8 cycles, and 61 instructions in 8
+cycles is right at the core's documented 8-wide dispatch. The front end therefore limited
+throughput before the dot-product units reached their peak. Written as a one-instruction
+`asm`, the loop is 30 instructions. (`VDPBF16PS` compiles without the
+copies.) This is the multiply-add of
+[`ZmmDot<int8_t>`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/avx512.hpp#L127-L166):
 
-All three kernels in one session:
+```cpp
+template <> struct ZmmDot<std::int8_t> {
+    using Acc  = __m512i;   // 16 INT32 accumulators
+    using AReg = __m512i;   // one 32-bit word of A (4 INT8), broadcast to every lane
+    using BReg = __m512i;   // 16 words of packed B
+    // ... the other members: loads, stores, edge masks
+    static Acc madd(Acc acc, AReg a, BReg b, int, int) {
+        asm("vpdpbusd %2, %1, %0" : "+v"(acc) : "v"(b), "v"(a));   // per lane: 4 u8(B) · s8(A) products
+        return acc;
+    }
+};
+```
+
+All three kernels, in one session:
 
 | GFLOP/s or GOP/s | N = 256 | 1,024 | 2,048 | 4,096 | % of peak at N = 4,096 |
 |---|--:|--:|--:|--:|--:|
@@ -237,28 +261,32 @@ All three kernels in one session:
 | bf16 | 619 | **638** | 606 | 574 | 81% |
 | INT8 | 824 | **1,138** | **1,138** | 1,038 | 72% |
 
-At N = 4,096 bf16 is 1.9× and INT8 3.5× faster than FP32; best size
-against best size, 2.0× and 3.5×, against peak ratios of 2.0 and 4.0.
-bf16 and INT8 drop from N = 2,048 to 4,096 (−5% and −10%), mostly because
-A is read in place: at N = 4,096 its rows are 8 or 4 KiB apart, the stride
-conflict of part 1. At N = 4,000, the same size without the power-of-two
-stride, they lose only 1.3% and 4.1% against N = 2,048 (bf16 619.7, INT8
-1,137 against 596.5 and 1,073 at 4,096;
+At N = 4,096, bf16 is 1.9× and INT8 3.5× faster than FP32. Best size
+against best size, they're 2.0× and 3.5×, against peak ratios of 2.0 and
+4.0. bf16 and INT8 drop from N = 2,048 to 4,096 (−5% and −10%), mostly
+because A is read in place: at N = 4,096 its rows are 8 or 4 KiB apart,
+the stride conflict from part 1. At N = 4,000, the same size without the
+power-of-two stride, they lose only 1.3% and 4.1% against N = 2,048 (bf16
+619.7, INT8 1,137, against 596.5 and 1,073 at 4,096;
 [data](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/lowp/sweeps-zen5/stride_4000_vs_4096.txt)).
 
 ### Apple M4, NEON
 
-Code: [`gemm_simd_lowp`](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/simd.hpp) with [`QMmla<In>`, `QFmlal<In>`, `QFmlaF16<In>`](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/neon.hpp).
+Code: [`gemm_simd_lowp`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/simd.hpp#L699-L704) with
+[`QMmla<bf16>`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/neon.hpp#L143-L176),
+[`QMmla<int8_t>`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/neon.hpp#L178-L207),
+[`QFmlal<fp16>`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/neon.hpp#L216-L256) and
+[`QFmlaF16<fp16>`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/neon.hpp#L258-L294).
 
-`BFMMLA` and `SMMLA` are not vector FMAs but tiny matrix multiplications:
-each takes a 2 × G block of A and a G × 2 block of B, one 128-bit register
-each (G = 4 bf16 or 8 INT8), and adds their 2 × 2 product to a 2 × 2 tile
-of C held in one register. The micro-kernel arranges 16 such tiles into an
-8 × 8 block of C: per k group, 4 registers of A (row pairs) and 4 of B
-(column pairs) feed 16 instructions, the outer product of part 1 at the
-granularity of 2 × 2 tiles. `FMLAL` uses a 4 × 6 tile and `FMLA .8h` a
-4 × 5 tile, each the fastest of the shapes its registers allow (part 1's
-FP32 kernel uses 6 × 4;
+`BFMMLA` and `SMMLA` aren't vector FMAs but tiny matrix multiplications.
+Each takes a 2 × G block of A and a G × 2 block of B, one 128-bit register
+each (G = 4 for bf16, 8 for INT8), and adds their 2 × 2 product to a 2 × 2
+tile of C held in one register. The micro-kernel arranges 16 such tiles
+into an 8 × 8 block of C: per k group, 4 registers of A (row pairs) and 4
+of B (column pairs) feed 16 instructions. It's part 1's outer product
+again, at the granularity of 2 × 2 tiles. `FMLAL` uses a 4 × 6 tile and
+`FMLA .8h` a 4 × 5 tile, each the fastest shape its registers allow (part
+1's FP32 kernel uses 6 × 4;
 [sweeps](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/kernels/sizing.md)).
 
 | GFLOP/s or GOP/s | N = 256 | 1,024 | 2,048 | 4,096 | % of peak at N = 4,096 |
@@ -269,32 +297,38 @@ FP32 kernel uses 6 × 4;
 | fp16 → fp16, `FMLA .8h` | 213 | 235 | **236** | 233 | 87% |
 | INT8, `SMMLA` | 444 | 490 | **501** | 484 | 95% |
 
-(All rows from one session, each kernel at its measured tile
-and cache block;
+(All rows from one session, each kernel at its measured tile and cache
+block;
 [data](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/lowp/bench_lowp_m4.json).)
 
-The kernels follow the peaks. bf16 is the slowest kernel in the table
-while running at 93% of its instruction's rate. `FMLAL` has FP32's
-arithmetic rate and moves half the bytes; with its 4 × 6 tile it matches
-the FP32 kernel (122 against 121 GFLOP/s at N = 1,024, 123 against 100 at
-4,096, where FP32's B stride costs it). fp16 accumulation runs at
-1.9–2.0× FP32 at N = 1,024–2,048. `SMMLA` runs at 98% of its own peak
-(97% of `SDOT`'s) and 4.0–4.2× the FP32 kernel at N = 1,024–2,048: an 8 × 8 C block needs
-only 8 registers of operands per 16 instructions, so the loads never limit
-it.
+The kernels follow the peaks:
+
+- **bf16** is the slowest kernel in the table, even though it runs at 93%
+  of its instruction's rate.
+- **`FMLAL`** has FP32's arithmetic rate and moves half the bytes. With its
+  4 × 6 tile it matches the FP32 kernel: 122 against 121 GFLOP/s at
+  N = 1,024, and 123 against 100 at 4,096, where B's stride slows FP32.
+- **fp16 accumulation** runs at 1.9–2.0× FP32 at N = 1,024–2,048.
+- **`SMMLA`** runs at 98% of its own peak (97% of `SDOT`'s) and 4.0–4.2×
+  the FP32 kernel at N = 1,024–2,048. An 8 × 8 block of C needs only 8
+  registers of operands per 16 instructions, so loads never limit it.
 
 ### Apple M4, SME2
 
-Code: [`gemm_sme<fp16 | bf16 | int8_t>`](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/sme.hpp).
+Code: `gemm_sme<fp16 | bf16 | int8_t>`, which is part 2's
+[`blocked_driver`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/sme.hpp#L746-L830) and
+[`macro_kernel`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/sme.hpp#L699-L725).
 
-Part 2's kernel with the widening instruction: four ZA tiles, arranged
-1 × 4 (part 2's measured shape), hold a 16 × 64 FP32 (or INT32) block of
-C, and each k group issues four widening
-`FMOPA`s (fp16, bf16) or `SMOPA`s (INT8). The packed strips hold one 32-bit
-word per row and k group. A is packed with part 2's NEON 4 × 4 transposes,
-now of 32-bit words that each carry G inputs; B by zipping G rows together.
-The blocks keep part 2's sizes in bytes: Kc = 4,096 16-bit or 8,192 INT8
-elements, so an A block is still 8 MiB.
+This is part 2's kernel with the widening instruction. Four ZA tiles,
+arranged 1 × 4 (part 2's measured shape), hold a 16 × 64 FP32 (or INT32)
+block of C, and each k group issues four widening `FMOPA`s (fp16, bf16) or
+`SMOPA`s (INT8). The packed strips hold one 32-bit word per row and k
+group. A is packed with part 2's NEON 4 × 4 transposes
+([`pack_a`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/sme.hpp#L482-L504)), now of 32-bit words that each carry G
+inputs, and B by zipping G rows together
+([`pack_b`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/sme.hpp#L544-L567), [`zip_group`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/gemm/sme.hpp#L509-L537)). The blocks keep
+part 2's sizes in bytes: Kc = 4,096 16-bit or 8,192 INT8 elements, so an A
+block is still 8 MiB.
 
 | GFLOP/s or GOP/s, one thread | N = 256 | 1,024 | 2,048 | 4,096 | % of peak at N = 4,096 |
 |---|--:|--:|--:|--:|--:|
@@ -306,75 +340,91 @@ elements, so an A block is still 8 MiB.
 (One session,
 [data](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/lowp/bench_lowp_m4.json).)
 
-The 16-bit kernels are 11–17% faster than FP32 from N = 1,024 on,
-although their peak is the same. With the same block sizes in bytes, every k step of the
-micro-kernel loads the same 256 bytes of A and B but performs twice the
-multiply-adds, and packing moves half the bytes per operation; the FP32
-kernel's losses to loads and packing shrink, and the widening kernels
-run closer to the unit's peak (92% against 80% at N = 4,096). INT8 doubles the
-arithmetic and keeps the same efficiency: 2.3× the FP32 kernel at N = 2,048.
+The 16-bit kernels are 11–17% faster than FP32 from N = 1,024 on, even
+though their peak is the same. With the same block sizes in bytes, every k
+step loads the same 256 bytes of A and B but does twice the multiply-adds,
+and packing moves half the bytes per operation. The relative cost of loads and
+packing falls, and the widening kernels run closer to the unit's peak:
+92% against 80% at N = 4,096. INT8 doubles the arithmetic and keeps the
+same efficiency, for 2.3× the FP32 kernel at N = 2,048.
 
 ## The GPU kernel
 
-Code: [`kernel_lowp`, `kernel_tma` and the five `mma` formats](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/cuda/gemm_kernels.cuh),
-API in [`cuda.hpp`](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/cuda.hpp).
+Code: [`kernel_lowp`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L1173-L1208), [`kernel_tma`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L1253-L1314) and
+the format structs (below); API in
+[`cuda.hpp`](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/cuda.hpp).
 
-On the GPU the k grouping is inside the instruction: an `mma.sync` fragment
-of an 8-bit operand holds 4 consecutive k per 32-bit register, of a 16-bit
-operand 2. Part 4's Level 6 loaded B with `ldmatrix .trans`, which
-transposes 16-bit elements on the way from shared memory: applied to 8-bit
-data it would move pairs of k values together, not single ones. So this kernel takes both operands
-**K-major**: A as M × K row-major, B transposed, N × K row-major. Then
-every shared-memory tile, of every format, is "rows of K bytes", and one
-non-transposing `ldmatrix.x4` loads a fragment of any of them: a 16-row ×
-32-byte A fragment is 16 k values of fp16 or 32 of INT8, and the register
-layout `mma.sync` expects is the same for `m16n8k16` (16-bit) and
-`m16n8k32` (8-bit). One kernel template serves all five formats; the
-format supplies only the instruction:
+On the GPU the k grouping happens inside the instruction. An `mma.sync`
+fragment of an 8-bit operand holds 4 consecutive k values per 32-bit
+register, and of a 16-bit operand, 2. Part 4's Level 6 loaded B with
+`ldmatrix .trans`, which transposes 16-bit elements on their way out of
+shared memory. On 8-bit data it would move pairs of k values together, not
+single ones.
+
+So this kernel takes both operands **K-major**: A as M × K row-major, and B
+transposed, N × K row-major. Then every shared-memory tile, in every
+format, is "rows of K bytes", and one non-transposing `ldmatrix.x4` loads a
+fragment of any of them. A 16-row × 32-byte A fragment is 16 k values of
+fp16 or 32 of INT8, and the register layout `mma.sync` expects is the same
+for `m16n8k16` (16-bit) and `m16n8k32` (8-bit). One kernel template serves
+all five formats; the format only supplies the instruction:
 
 | Format | Instruction | Accumulator |
 |---|---|---|
-| bf16 | `mma.sync.m16n8k16.row.col.f32.bf16.bf16.f32` | 4 FP32 per lane |
-| fp16 | `mma.sync.m16n8k16.row.col.f32.f16.f16.f32` | 4 FP32 |
-| fp16 → fp16 | `mma.sync.m16n8k16.row.col.f16.f16.f16.f16` | 2 registers of fp16 pairs |
-| INT8 | `mma.sync.m16n8k32.row.col.s32.s8.s8.s32` | 4 INT32 |
-| FP8 E4M3 | `mma.sync.m16n8k32.row.col.f32.e4m3.e4m3.f32`, or the block-scaled form (below) | 4 FP32 |
+| [bf16](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L644-L655) | `mma.sync.m16n8k16.row.col.f32.bf16.bf16.f32` | 4 FP32 per lane |
+| [fp16](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L656-L667) | `mma.sync.m16n8k16.row.col.f32.f16.f16.f32` | 4 FP32 |
+| [fp16 → fp16](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L668-L679) | `mma.sync.m16n8k16.row.col.f16.f16.f16.f16` | 2 registers of fp16 pairs |
+| [INT8](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L680-L691) | `mma.sync.m16n8k32.row.col.s32.s8.s8.s32` | 4 INT32 |
+| [FP8 E4M3](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L692-L717) | `mma.sync.m16n8k32.row.col.f32.e4m3.e4m3.f32`, or the block-scaled form (below) | 4 FP32 |
 
 The rest is part 4's Level 7, written with raw `mma.sync` instead of WMMA:
 a 128 × 128 block tile, 64 bytes of K per stage, 8 warps of 64 × 32
-(Level 7: 32 × 64),
-`cp.async` double buffering, shared-memory rows padded by 16 bytes (an
-80-byte stride: the eight 16-byte rows an `ldmatrix` phase reads start in
-banks 0, 20, 8, 28, 16, 4, 24, 12 and never conflict). Two settings were
-chosen by measurement on all formats at N = 4,096 to 16,384
+(Level 7: 32 × 64), `cp.async` double buffering, and shared-memory rows
+padded by 16 bytes ([`PaddedRows`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L1089-L1092)). With the resulting
+80-byte stride, the eight 16-byte
+rows an `ldmatrix` phase reads start in banks 0, 20, 8, 28, 16, 4, 24 and
+12, and never conflict. Two settings were chosen by measurement on all
+formats at N = 4,096 to 16,384
 ([`tuning_cp_async.csv`](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/lowp/tuning_cp_async.csv)):
 
-- **Two pipeline stages, not three or four.** Three stages need 60 KiB of
-  shared memory per block, so only one block fits in an SM's 100 KiB; two
-  stages (40 KiB) fit two blocks, and measured 8–18% faster for every
+- **Two pipeline stages.** Three stages need 60 KiB of
+  shared memory per block, so only one block fits in an SM's 100 KiB. Two
+  stages (40 KiB) fit two blocks, and measured 8–18% faster in every
   format.
 - **Grouped block order.** Blocks are numbered so that consecutive blocks
-  walk down 8 rows of tiles before moving right; the blocks resident at one
+  walk down 8 rows of tiles before moving right. The blocks resident at one
   time then share a few strips of A and of B, which stay in the 64 MiB L2.
-  In row-major order each row of tiles streams all of B through L2 again.
-  The faster the format, the more this matters: at N = 16,384 INT8 goes
-  from 181 to 308 TOP/s, bf16 from 97 to 110 TFLOP/s.
+  In row-major order, each row of tiles streams all of B through L2 again.
+  The faster the format, the more this matters: at N = 16,384, INT8 goes
+  from 181 to 308 TOP/s and bf16 from 97 to 110 TFLOP/s. The whole
+  mapping is [`grouped_tile`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L1076-L1083):
+
+  ```cuda
+  template <int GROUP_M>
+  __device__ __forceinline__ int2 grouped_tile(int tiles_m, int tiles_n) {
+      const int per_group = GROUP_M * tiles_n;               // blocks in a group of GROUP_M tile rows
+      const int first_m   = blockIdx.x / per_group * GROUP_M;
+      const int group_m   = min(tiles_m - first_m, GROUP_M); // the last group may be shorter
+      const int in_group  = blockIdx.x % per_group;
+      return {first_m + in_group % group_m, in_group / group_m};  // walk down, then right
+  }
+  ```
 
 The second kernel is [part 4's Level 8](cuda-gemm.md), `kernel_tma`, with
-the same format structs: a producer warp loads each 128- or 256-row ×
-64-byte tile with
-one TMA instruction into hardware-swizzled shared memory, and four or eight
-consumer warps of 64 × 64 run only `ldmatrix` and `mma.sync`, synchronised
-by `mbarrier`s through a 4- or 6-stage pipeline. Both operands being
-K-major is what lets TMA serve every format: a tile is always 64 bytes of
-k per row, whatever the element width.
+the same format structs. A producer warp loads each 128- or 256-row ×
+64-byte tile with one TMA instruction into hardware-swizzled shared memory,
+and four or eight consumer warps of 64 × 64 run only `ldmatrix` and
+`mma.sync`, synchronised by `mbarrier`s through a 4- or 6-stage pipeline.
+Having both operands K-major is what lets TMA serve every format: a tile is
+always 64 bytes of k per row, whatever the element width.
 
 ### Results
 
-GPU-event time of the GEMM alone, as in part 4, inputs already in the
-format on the GPU
-([`bench_gemm_lowp_cuda`](https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/bench_gemm_lowp_cuda.cpp));
-cuBLAS through `cublasGemmEx`, and `cublasLtMatmul` for FP8. Medians of 3:
+GPU-event time of the GEMM alone, as in part 4, with inputs already in the
+target format on the GPU
+([`bench_gemm_lowp_cuda`](https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/bench_gemm_lowp_cuda.cpp)).
+cuBLAS is called through `cublasGemmEx`, and through `cublasLtMatmul` for
+FP8. Medians of 3:
 
 | TFLOP/s or TOP/s, N = 8,192 | cp.async kernel | Level 8 (TMA) | cuBLAS | Level 8 ÷ cuBLAS | Level 8, % of peak |
 |---|--:|--:|--:|--:|--:|
@@ -385,56 +435,65 @@ cuBLAS through `cublasGemmEx`, and `cublasLtMatmul` for FP8. Medians of 3:
 | FP8 → FP32, block-scaled `mma` (`sm_120a` build) | 291.4 | **387.3** | 399.9 | 97% | 78% |
 | FP8 → FP32, sm_89 `mma` (plain `sm_120` build) | 213.6 | **232.8** | | | 94% |
 
-For reference, part 4's FP32 results on the same GPU: 38.9 TFLOP/s for
-cuBLAS SGEMM on the FMA cores, 59.2 for cuBLAS TF32 on the Tensor Cores.
-INT8 and FP8 run 6.5–7× faster than TF32, in cuBLAS and in Level 8
-alike. At N = 16,384 every figure is within 3% of N = 8,192; there Level 8
-reaches 120.5 (bf16), 209.6 (fp16 → fp16), 419.0 (INT8) and 398.0 (FP8),
-97–103% of cuBLAS. At small sizes Level 8 is ahead in the 8-bit formats:
-at N = 1,024, 192 TOP/s against cuBLAS's 162 (INT8) and 171 (FP8).
+For comparison, part 4's FP32 results on the same GPU are 38.9 TFLOP/s for
+cuBLAS SGEMM on the FMA cores and 59.2 for cuBLAS TF32 on the Tensor Cores.
+INT8 and FP8 run 6.5–7× faster than TF32, in cuBLAS and in Level 8 alike.
+At N = 16,384 every figure is within 3% of N = 8,192: Level 8 reaches 120.5
+(bf16), 209.6 (fp16 → fp16), 419.0 (INT8) and 398.0 (FP8), 97–103% of
+cuBLAS. At small sizes Level 8 leads in the 8-bit formats: at N = 1,024 it
+reaches 192 TOP/s against cuBLAS's 162 (INT8) and 171 (FP8).
 
-### FP8: the instruction that runs at full rate
+### FP8: reaching full rate with FP32 accumulation
 
-The first FP8 kernel used the `mma.sync … e4m3.e4m3.f32` instruction
-introduced with the previous generation (sm_89) and reached 214 TFLOP/s,
-86% of that instruction's measured 249. cuBLAS reached 400, above that
-instruction's ceiling. Nsight Compute showed the instruction cuBLAS
-executes: `QMMA.SF.16832.F32.E4M3.E4M3.E8`, a **block-scaled** MMA (the
-"MX" microscaling formats). It multiplies each group of 32 elements along
-k by a power-of-two scale stored as an 8-bit exponent (UE8M0), and it runs
-at the full 497 TFLOP/s with an FP32 accumulator. With every scale set to
+The first FP8 kernel used the `mma.sync … e4m3.e4m3.f32` instruction that
+came with the previous generation (sm_89). It reached 214 TFLOP/s, 86% of
+that instruction's measured 249, while cuBLAS reached 400, above the
+instruction's ceiling. Nsight Compute showed what cuBLAS actually runs:
+`QMMA.SF.16832.F32.E4M3.E4M3.E8`, a **block-scaled** MMA (the "MX"
+microscaling formats). It multiplies each group of 32 elements along k by
+a power-of-two scale stored as an 8-bit exponent (UE8M0), and it runs at
+the full 497 TFLOP/s with an FP32 accumulator. With every scale set to
 2⁰ = 1 it computes the plain product:
 
 {% raw %}
 ```cuda
-// e4m3 x e4m3 -> fp32, scale factors all 2^0 (UE8M0 127)
-asm volatile("mma.sync.aligned.m16n8k32.row.col.kind::mxf8f6f4.block_scale.scale_vec::1X"
-             ".f32.e4m3.e4m3.f32.ue8m0 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3}, "
-             "%10, {%11,%11}, %10, {%11,%11};"
-             : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
-             : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b[0]), "r"(b[1]),
-               "r"(0x7f7f7f7fu), "h"((unsigned short)0));
+struct Fp8 {
+    using Acc = float;
+    // ... sizes and the output type
+    /// c += a * b, e4m3 inputs, fp32 accumulate (the sm_120a branch)
+    __device__ static void mma(Acc* c, const unsigned* a, const unsigned* b) {
+        const unsigned scale          = 0x7f7f7f7fu;  // UE8M0 127 = 2^0, in every byte
+        const unsigned short selector = 0;            // which byte of `scale` (one scale per operand row)
+        asm volatile("mma.sync.aligned.m16n8k32.row.col.kind::mxf8f6f4.block_scale.scale_vec::1X"
+                     ".f32.e4m3.e4m3.f32.ue8m0 "
+                     "{%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3}, %10, {%11,%11}, %10, {%11,%11};\n"
+                     : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
+                     : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b[0]), "r"(b[1]), "r"(scale),
+                       "h"(selector));
+    }
+};
 ```
 {% endraw %}
 
 The instruction exists only for the architecture-specific target
 `sm_120a` (CMake: `CMAKE_CUDA_ARCHITECTURES=120a`); a plain `sm_120` build
-cannot emit it. The kernel uses it when built for that target, and the
-FP8 GEMM goes from 214 to 291 TFLOP/s in the cp.async kernel and from 233
-to 387 in Level 8, with identical results. Without it, FP8's peak on this
-GPU is no higher than fp16 with fp16 accumulation (249), and its inputs are
-far coarser than bf16's.
+can't emit it. The kernel uses it when built for that target (the
+[`Fp8`](https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L692-L717) format struct), and the FP8
+GEMM goes from 214 to 291 TFLOP/s in the cp.async kernel and from 233 to
+387 in Level 8, with identical results. Without it, FP8's peak on this GPU
+is no higher than fp16 with fp16 accumulation (249), and its inputs are far
+coarser than bf16's.
 
 ### What Level 8 removes
 
-The cp.async kernel reaches 87% of the peak and 90–91% of cuBLAS in bf16 and
-fp16 with FP32 accumulation, but the three formats whose instruction is
-twice as fast (fp16 → fp16 at 249, INT8 and FP8 at 497) reach 150, 298 and
-291, 71–74% of cuBLAS. They perform the same `mma` instructions
-per byte of shared memory as the 16-bit formats (one `ldmatrix.x4`
-delivers 16 k values of fp16 or 32 of INT8, for one instruction either
-way), but those instructions finish twice as fast, so everything else in
-the loop must also go twice as fast: address arithmetic, `cp.async` issue,
+The cp.async kernel reaches 87% of the peak and 90–91% of cuBLAS in bf16
+and fp16 with FP32 accumulation. But the three formats whose instruction is
+twice as fast (fp16 → fp16 at 249, INT8 and FP8 at 497) reach only 150, 298
+and 291, 71–74% of cuBLAS. They issue the same number of `mma` instructions
+per byte of shared memory as the 16-bit formats: one `ldmatrix.x4` delivers
+16 k values of fp16 or 32 of INT8, enough for one instruction either way.
+Those instructions just finish twice as fast, so everything else in the
+loop has to go twice as fast too: address arithmetic, `cp.async` issue,
 `ldmatrix` issue. Nsight Compute at N = 8,192
 ([`ncu_lowp_N8192.csv`](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/lowp/ncu_lowp_N8192.csv)):
 
@@ -447,101 +506,103 @@ the loop must also go twice as fast: address arithmetic, `cp.async` issue,
 | bf16 | warp instructions | 1,099 M | 656 M | 600 M |
 | | Tensor pipe busy | 90% | 99% | 98% |
 
-All three run the same 134 million FP8 `mma` (268 million for bf16); what
-differs is everything around them. Three quarters of the cp.async
-kernel's instructions are outside the `mma` (copies, address arithmetic,
-`ldmatrix`, loop control), and its Tensor pipe is 65% busy. Level 8 hands the copies to the TMA engine and the address
-arithmetic to the swizzle, and the pipe is 93% busy. cuBLAS's FP8 and INT8
-kernels (`nvjet_sm120_…_256x128x128_…_tmaAB…`) use the same TMA loads with
-larger 256 × 128 × 128 tiles and fewer instructions still. At the fast
-formats the work that limits a kernel is not the multiplication.
+All three run the same 134 million FP8 `mma` (268 million for bf16). What
+differs is everything around them. Three quarters of the cp.async kernel's
+instructions are outside the `mma`: copies, address arithmetic, `ldmatrix`
+and loop control. Its Tensor pipe is 65% busy. Level 8 hands the copies to
+the TMA engine and the address arithmetic to the swizzle, and the pipe is
+93% busy. cuBLAS's FP8 and INT8 kernels
+(`nvjet_sm120_…_256x128x128_…_tmaAB…`) use the same TMA loads with larger
+256 × 128 × 128 tiles and fewer instructions still. For the faster formats,
+reducing this supporting work is essential to approaching peak throughput.
 
 ## Correctness
 
-Every kernel is compared with a reference on the same converted inputs
-(products summed in double, or exactly in 64-bit integers for INT8), so the
-comparison isolates the kernel from the input rounding measured above
+Every kernel is compared with a reference on the same converted inputs,
+with products summed in double (or exactly in 64-bit integers for INT8).
+That separates the kernel's own error from the input rounding measured
+above
 ([`tests/test_gemm_lowp.cpp`](https://github.com/vdeviatkov/hpc-math-core/blob/main/tests/test_gemm_lowp.cpp),
 [`tests/test_gemm_lowp_cuda.cpp`](https://github.com/vdeviatkov/hpc-math-core/blob/main/tests/test_gemm_lowp_cuda.cpp)):
 
 - **INT8:** exact equality, every element.
 - **FP32 accumulation:** |C − C_ref| ≤ 2 · K · u · Σₖ |A(i,k) · B(k,j)|
   with u = 2⁻²⁴, the standard bound for a sum of K terms in any order.
-  Tensor Cores do not add in IEEE FP32 order, so this is checked rather
-  than assumed; in the GPU test's shapes (K ≤ 4,100) the worst element
-  used 7.5 · 2⁻²⁴ · Σ|ab|, and the benchmark's sampled error at
-  K = 16,384 is about 13 · 2⁻²⁴ · Σ|ab|: both far inside the bound.
+  Tensor Cores don't add in IEEE FP32 order, so this is checked rather than
+  assumed. In the GPU test's shapes (K ≤ 4,100) the worst element used
+  7.5 · 2⁻²⁴ · Σ|ab|, and the benchmark's sampled error at K = 16,384 is
+  about 13 · 2⁻²⁴ · Σ|ab|, both far inside the bound.
 - **fp16 accumulation:** the same bound with u = 2⁻¹¹.
 - **Shapes:** partial register tiles in every dimension, K not a multiple
   of the k group, K across cache blocks and pipeline stages (up to 8,195),
-  empty matrices; on the GPU, shapes that are not tile multiples, which the
-  wrapper pads with zeros. C is pre-filled with junk, so a kernel that adds
-  to C instead of overwriting it fails.
+  and empty matrices. On the GPU, shapes that aren't tile multiples, which
+  the wrapper pads with zeros. C is pre-filled with junk, so a kernel that
+  adds to C instead of overwriting it fails.
 - **Conversions:** fp16, bf16 and E4M3 round-trips are checked for every
-  bit pattern; rounding is to nearest, ties to even, as in hardware.
+  bit pattern. Rounding is to nearest, ties to even, as in hardware.
 
 The CPU tests pass on both machines (SME2 and NEON on the M4, AVX-512 on
-Zen 5); the CUDA tests pass for both kernels and cuBLAS in both builds. The
-GPU benchmark also checks 256 sampled elements at the benchmarked size: both
-kernels and cuBLAS agree on the maximum error for every format and size,
-because all three accumulate the same `mma` instructions in the same k order.
+Zen 5), and the CUDA tests pass for both kernels and cuBLAS in both builds.
+The GPU benchmark also checks 256 sampled elements at the benchmarked size.
+In the recorded runs, both kernels and cuBLAS report the same maximum
+sampled error for every format and size. This agreement on sampled elements
+does not establish identical results for every output.
 
 ## Limitations
 
 - **Square matrices, one thread per CPU.** Inference workloads are often
-  thin (small M); this article does not measure that shape.
-- **Scales are outside the kernels.** INT8 and FP8 kernels multiply the
-  stored values; a real quantised GEMM also applies per-row, per-column or
+  thin (small M), and this article doesn't measure that shape.
+- **Scales are outside the kernels.** The INT8 and FP8 kernels multiply the
+  stored values. A real quantised GEMM also applies per-row, per-column or
   per-block scales, usually in the epilogue. The block-scaled FP8 kernel
   sets every hardware scale to 1.
-- **No FP8 on the CPUs**, and no 4-bit formats anywhere. The M4 has no FP8
-  arithmetic; Zen 5 has none either.
-- **One GPU, a GeForce part.** The half-rate FP32 accumulation (all but
-  the block-scaled FP8 instruction) is a property of consumer cards;
-  data-centre GPUs run FP32 accumulation at full rate, and the ratios in
-  the GPU rows would differ there.
-- **The M4 ran with background load** (load average 2–11 across runs). Repetitions
-  agreed within 1%, but treat M4 figures as ±5%, as in parts 1–2.
+- **No FP8 on the CPUs**, and no 4-bit formats anywhere. Neither the M4 nor
+  Zen 5 has FP8 arithmetic.
+- **One GPU.** These instruction-rate ratios were measured on an RTX
+  5080. They should not be assumed for other consumer or data-centre GPUs;
+  accumulator throughput and supported instructions vary by architecture.
+- **The M4 ran with background load** (load average 2–11 across runs).
+  Repetitions agreed within 1%, but treat M4 figures as ±5%, as in parts 1
+  and 2.
 - **The Zen 5 INT8 kernel** reaches 79% of its peak at its best sizes
-  (N = 1,024 and 2,048) against bf16's 90% (N = 1,024).
-  Counted with `perf`, it issues 1.56 other instructions (loads,
-  broadcasts, the sign flip) per `VPDPBUSD` against bf16's 0.95 per
-  `VDPBF16PS`; at an IPC of 4.1 that allows 1.6 multiply-accumulates per
-  cycle, 80% of the two-per-cycle peak
+  (N = 1,024 and 2,048), against bf16's 90% (N = 1,024). Counted with
+  `perf`, it issues 1.56 other instructions (loads, broadcasts, the sign
+  flip) per `VPDPBUSD`, against bf16's 0.95 per `VDPBF16PS`. At an IPC of
+  4.1 that allows 1.6 multiply-accumulates per cycle, 80% of the
+  two-per-cycle peak
   ([data](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/zen5-counters/lowp_mix.txt)).
 
 ## Takeaways
 
 1. **Measure the instruction, not the format.** The same bf16 inputs run
-   at 0.53× FP32 on M4 NEON and 2× on Zen 5; on M4 NEON, fp16 runs at 1×
-   or 2× depending on the accumulator. The bit count predicts the memory
+   at 0.53× FP32 on M4 NEON and 2× on Zen 5, and on M4 NEON fp16 runs at 1×
+   or 2× depending on the accumulator. The bit count predicts memory
    traffic, not the arithmetic rate.
-2. **Narrow inputs change the packing.** Every widening instruction needs
-   G consecutive k values side by side, so B must be packed with rows
-   interleaved and K padded to a whole group; on the GPU, a K-major B lets
-   one kernel serve 8- and 16-bit formats.
+2. **Narrow inputs change the packing.** Every widening instruction needs G
+   consecutive k values side by side, so B has to be packed with rows
+   interleaved and K padded to a whole group. On the GPU, a K-major B lets
+   one kernel serve both 8- and 16-bit formats.
 3. **The accumulator is a second precision.** fp16 accumulation doubles the
-   speed where it is offered and adds an error that grows with K.
-4. **Halving bytes helps even at equal peak.** On M4 SME2, fp16 and bf16
-   kernels run 12–17% faster than FP32 on an equally fast instruction,
+   speed where it's offered, and adds an error that grows with K.
+4. **Halving the bytes helps even at equal peak.** On M4 SME2, the fp16 and
+   bf16 kernels run 11–17% faster than FP32 on an equally fast instruction,
    because loads and packing shrink.
-5. **The faster the arithmetic, the more the rest costs.** The cp.async
-   kernel reaches 90–91% of cuBLAS where the instruction is slow and 71–74%
-   where it is fast: issue overhead hidden behind the math is not any
-   more. Level 8 moves tiles with TMA and leaves the compute warps nothing
-   but `mma`: 97–102% of cuBLAS for every format at N = 8,192.
+5. **The faster the arithmetic, the more everything else costs.** The
+   cp.async kernel reaches 90–91% of cuBLAS where the instruction is slow,
+   and 71–74% where it's fast: the issue overhead that used to hide behind
+   the math no longer does. Level 8 moves tiles with TMA and leaves the
+   compute warps nothing but `mma`, for 97–102% of cuBLAS in every format
+   at N = 8,192.
 
 ## Across the series
 
-The same multiplication, five times: a CPU core's vector units ([part
-1](simd-gemm.md)), Apple's SME2 matrix unit ([part 2](sme2-gemm.md)), its
-cache sets ([part 3](sme2-cache-associativity.md)), an NVIDIA GPU ([part
-4](cuda-gemm.md)), and here the number format. Every kernel in it has the
-same skeleton: a block of C in registers or accumulator tiles, enough
-independent accumulators to cover the latency of the multiply-add, operands
-packed so that each loaded byte feeds many operations, and a layout that
-keeps those loads out of each other's way. Narrow formats keep that
-skeleton and change the instruction inside it.
+Across [CPU SIMD](simd-gemm.md), [SME2](sme2-gemm.md) and
+[CUDA](cuda-gemm.md), the kernel structure remains consistent: keep a
+block of C in accumulators, provide enough independent work to cover
+instruction latency, and reuse operands before loading them again.
+[Cache layout](sme2-cache-associativity.md) determines whether that reuse
+is effective. Narrow formats add a further decision: choose the input and
+accumulator precision together, then measure both throughput and error.
 
 ## Reproduce
 

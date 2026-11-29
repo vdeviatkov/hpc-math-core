@@ -317,7 +317,6 @@
 #include <optional>
 #include <thread>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 namespace hpc::gemm {
@@ -410,17 +409,6 @@ template <typename W, int Count>
         return svld1_x2(svwhilelt_c32(first, n, 2), p + std::min(first, n));
     else
         return svld1_x2(svwhilelt_c64(first, n, 2), p + std::min(first, n));
-}
-
-/// Vector J of a load_vectors result: half J of a two-vector tuple, or the
-/// single vector itself (J = 0).
-template <int J, typename Loaded>
-[[gnu::always_inline]] inline auto vector_of(Loaded v) __arm_streaming {
-    if constexpr (std::is_same_v<Loaded, svfloat32x2_t> || std::is_same_v<Loaded, svfloat64x2_t> ||
-                  std::is_same_v<Loaded, svuint32x2_t>)
-        return svget2(v, J);
-    else
-        return v;
 }
 
 // ============================================================================
@@ -574,7 +562,8 @@ inline void pack_b(const In* B, std::size_t ldb, std::size_t kc, std::size_t nc,
 
 /// ZA[Tile] += a ⊗ b. FMOPA for FP32 / FP64; for fp16, bf16 and INT8, a and
 /// b hold k-group words and the widening FMOPA / SMOPA adds a G-long dot
-/// product into each 32-bit lane.
+/// product into each 32-bit lane. The tile number is an immediate of the
+/// instruction, hence a template parameter.
 template <typename T, int Tile, typename Vec>
 [[gnu::always_inline]] inline void mopa(Vec a, Vec b) __arm_streaming __arm_inout("za") {
     if constexpr (std::is_same_v<T, float>)
@@ -589,40 +578,82 @@ template <typename T, int Tile, typename Vec>
         svmopa_za32_s8_m(Tile, svptrue_b8(), svptrue_b8(), svreinterpret_s8(a), svreinterpret_s8(b));
 }
 
-/// Element I of a parameter pack. Sizeless vectors and tuples cannot be
-/// array elements, so the operands of one k step travel as a pack.
-template <std::size_t I, typename First, typename... Rest>
-[[gnu::always_inline]] inline auto& at(First& first, Rest&... rest) __arm_streaming_compatible {
-    if constexpr (I == 0)
-        return first;
-    else
-        return at<I - 1>(rest...);
+// One k step of the R×V shape: ZA tile r·V + c += A vector r ⊗ B vector c,
+// every vector loaded once, two per instruction where there are two.
+//
+// SVE vectors cannot be kept in an array, but the smaller side of the shape
+// is at most 2 vectors (ZA has at most 8 tiles, and 3 × 3 = 9). That side is
+// loaded first and kept in one register or a pair; the larger side is then
+// walked a pair at a time. Tile numbers must be compile-time constants, so
+// the walk is a compile-time loop: each call handles columns (or rows) C and
+// C + 1, then calls itself for C + 2.
+
+/// Column c of tiles: the R A vectors (R ≤ 2: one vector, or a pair) ⊗ B
+/// vector bv.
+template <typename T, int R, int V, int C, typename AVecs, typename Vec>
+[[gnu::always_inline]] inline void mopa_column(AVecs av, Vec bv) __arm_streaming __arm_inout("za") {
+    if constexpr (R == 1) {
+        mopa<T, C>(av, bv);
+    } else {
+        mopa<T, C>(svget2(av, 0), bv);
+        mopa<T, V + C>(svget2(av, 1), bv);
+    }
 }
 
-/// Every tile of the R×V shape: ZA tile r·V + c += A vector r ⊗ B vector c.
-/// `loaded` holds the A vectors, two per load_vectors result (⌈R/2⌉ of
-/// them), then B's (⌈V/2⌉).
-template <typename T, int R, int V, std::size_t... Tile, typename... Loaded>
-[[gnu::always_inline]] inline void mopa_tiles(std::index_sequence<Tile...>, Loaded... loaded) __arm_streaming
-    __arm_inout("za") {
-    constexpr std::size_t a_loads = (R + 1) / 2;
-    (mopa<T, int(Tile)>(vector_of<Tile / V % 2>(at<Tile / V / 2>(loaded...)),
-                        vector_of<Tile % V % 2>(at<a_loads + Tile % V / 2>(loaded...))),
-     ...);
+/// Row r of tiles: A vector av ⊗ the V B vectors (V ≤ 2: one vector, or a
+/// pair).
+template <typename T, int V, int Row, typename Vec, typename BVecs>
+[[gnu::always_inline]] inline void mopa_row(Vec av, BVecs bv) __arm_streaming __arm_inout("za") {
+    if constexpr (V == 1) {
+        mopa<T, Row>(av, bv);
+    } else {
+        mopa<T, Row * V>(av, svget2(bv, 0));
+        mopa<T, Row * V + 1>(av, svget2(bv, 1));
+    }
 }
 
-/// One k step: the R vectors of a row of the A strip and the V of a row of
-/// the B strip (of which `cols` words exist), two per load (an odd last one
-/// alone), each reused by every tile of its row or column, then R·V outer
-/// products.
-template <typename T, int R, int V, std::size_t... A, std::size_t... B>
-[[gnu::always_inline]] inline void outer_step(const sme_word_t<T>* a, const sme_word_t<T>* b, std::int64_t s,
-                                              std::int64_t cols, std::index_sequence<A...>,
-                                              std::index_sequence<B...>) __arm_streaming __arm_inout("za") {
+/// Columns C, C + 1, … of the B strip row b (`cols` words exist), against
+/// the kept A vectors av.
+template <typename T, int R, int V, int C = 0, typename AVecs>
+[[gnu::always_inline]] inline void walk_b(const sme_word_t<T>* b, std::int64_t s, std::int64_t cols, AVecs av)
+    __arm_streaming __arm_inout("za") {
     using W = sme_word_t<T>;
-    mopa_tiles<T, R, V>(std::make_index_sequence<R * V>{},
-                        load_vectors<W, std::min(2, R - 2 * int(A))>(a, std::int64_t(2 * A) * s, R * s)...,
-                        load_vectors<W, std::min(2, V - 2 * int(B))>(b, std::int64_t(2 * B) * s, cols)...);
+    if constexpr (C + 1 < V) {  // two B vectors with one load
+        const auto bv = load_vectors<W, 2>(b, C * s, cols);
+        mopa_column<T, R, V, C>(av, svget2(bv, 0));
+        mopa_column<T, R, V, C + 1>(av, svget2(bv, 1));
+        walk_b<T, R, V, C + 2>(b, s, cols, av);
+    } else if constexpr (C < V) {  // an odd last one
+        mopa_column<T, R, V, C>(av, load_vectors<W, 1>(b, C * s, cols));
+    }
+}
+
+/// Rows Row, Row + 1, … of the A strip row a, against the kept B vectors bv.
+template <typename T, int R, int V, int Row = 0, typename BVecs>
+[[gnu::always_inline]] inline void walk_a(const sme_word_t<T>* a, std::int64_t s, BVecs bv) __arm_streaming
+    __arm_inout("za") {
+    using W = sme_word_t<T>;
+    if constexpr (Row + 1 < R) {  // two A vectors with one load
+        const auto av = load_vectors<W, 2>(a, Row * s, R * s);
+        mopa_row<T, V, Row>(svget2(av, 0), bv);
+        mopa_row<T, V, Row + 1>(svget2(av, 1), bv);
+        walk_a<T, R, V, Row + 2>(a, s, bv);
+    } else if constexpr (Row < R) {  // an odd last one
+        mopa_row<T, V, Row>(load_vectors<W, 1>(a, Row * s, R * s), bv);
+    }
+}
+
+/// One k step: a is a row of the A strip (R vectors), b a row of the B strip,
+/// of which `cols` words exist (the rest load as zero).
+template <typename T, int R, int V>
+[[gnu::always_inline]] inline void outer_step(const sme_word_t<T>* a, const sme_word_t<T>* b, std::int64_t s,
+                                              std::int64_t cols) __arm_streaming __arm_inout("za") {
+    using W = sme_word_t<T>;
+    static_assert(R <= 2 || V <= 2, "one side of the tile shape has at most 2 vectors");
+    if constexpr (R <= V)
+        walk_b<T, R, V>(b, s, cols, load_vectors<W, R>(a, 0, R * s));  // keep A, walk B
+    else
+        walk_a<T, R, V>(a, s, load_vectors<W, V>(b, 0, cols));          // keep B, walk A
 }
 
 /// Rows [0, rows) of ZA tile Tile from C (Load) or to C; row r is at
@@ -639,43 +670,25 @@ template <typename Out, int Tile, bool Load>
     }
 }
 
-/// ZA tile Tile, at row Tile / V and column Tile % V of the R×V shape, from C
-/// (Load) or to C, where the micro-tile's rows × cols of C start at c. Full:
-/// the whole micro-tile exists. Otherwise rows past `rows` are skipped and
-/// columns past `cols` masked; a tile entirely past either is skipped, its
-/// column offset clamped so no pointer past the row is formed.
-template <typename Out, int V, bool Load, bool Full, int Tile>
-[[gnu::always_inline]] inline void move_tile(Out* c, std::int64_t ldc, std::int64_t s, std::int64_t rows,
-                                             std::int64_t cols) __arm_streaming __arm_inout("za") {
-    constexpr int row = Tile / V, col = Tile % V;
-    Out* tile_rows    = c + row * s * ldc;
-    if constexpr (Full) {
-        move_rows<Out, Tile, Load>(tile_rows + col * s, ldc, s, ptrue<Out>());
-    } else if (rows > row * s) {
-        move_rows<Out, Tile, Load>(tile_rows + std::min(col * s, cols), ldc, std::min(s, rows - row * s),
-                                   whilelt<Out>(col * s, cols));
-    }
-}
-
-/// move_tile for every tile of the R×V shape (tile numbers are instruction
-/// immediates, so the loop is expanded at compile time).
-template <typename Out, int V, bool Load, bool Full, std::size_t... Tile>
-[[gnu::always_inline]] inline void move_tiles(Out* c, std::int64_t ldc, std::int64_t s, std::int64_t rows,
-                                              std::int64_t cols, std::index_sequence<Tile...>) __arm_streaming
-    __arm_inout("za") {
-    (move_tile<Out, V, Load, Full, int(Tile)>(c, ldc, s, rows, cols), ...);
-}
-
-/// The R×V-tile accumulator from C (Load) or to C: the rows × cols of C at
-/// c (ldc apart). Whole micro-tiles, the common case, skip the edge
-/// bookkeeping.
-template <typename Out, int R, int V, bool Load>
+/// The R×V-tile accumulator from C (Load) or to C: the rows × cols of C at c
+/// (ldc apart), tile Tile, then (a compile-time loop) the tiles after it.
+/// Tile t covers rows (t / V)·s and columns (t % V)·s of the micro-tile. At
+/// an edge, rows past `rows` are skipped and columns past `cols` masked; a
+/// tile entirely past either is skipped, its column offset clamped so no
+/// pointer past the row is formed.
+template <typename Out, int R, int V, bool Load, int Tile = 0>
 [[gnu::always_inline]] inline void move_c(Out* c, std::int64_t ldc, std::int64_t s, std::int64_t rows,
                                           std::int64_t cols) __arm_streaming __arm_inout("za") {
-    if (rows == R * s && cols == V * s)
-        move_tiles<Out, V, Load, true>(c, ldc, s, rows, cols, std::make_index_sequence<R * V>{});
-    else
-        move_tiles<Out, V, Load, false>(c, ldc, s, rows, cols, std::make_index_sequence<R * V>{});
+    if constexpr (Tile < R * V) {
+        constexpr int row = Tile / V, col = Tile % V;
+        Out* tile_rows    = c + row * s * ldc;
+        if (rows == R * s && cols == V * s)
+            move_rows<Out, Tile, Load>(tile_rows + col * s, ldc, s, ptrue<Out>());
+        else if (rows > row * s)
+            move_rows<Out, Tile, Load>(tile_rows + std::min(col * s, cols), ldc, std::min(s, rows - row * s),
+                                       whilelt<Out>(col * s, cols));
+        move_c<Out, R, V, Load, Tile + 1>(c, ldc, s, rows, cols);
+    }
 }
 
 /// Rejects ZA shapes that do not fit ZA: 4 32-bit tiles (FP32 and the
@@ -717,8 +730,7 @@ void macro_kernel(const sme_word_t<T>* __restrict Ap, const sme_word_t<T>* __res
             else
                 svzero_za();
             for (std::int64_t k = 0; k < kw; ++k)
-                outer_step<T, R, V>(a_strip + k * mr, b_strip + k * ldb, s, cols,
-                                    std::make_index_sequence<(R + 1) / 2>{}, std::make_index_sequence<(V + 1) / 2>{});
+                outer_step<T, R, V>(a_strip + k * mr, b_strip + k * ldb, s, cols);
             move_c<Out, R, V, false>(c, ldc, s, rows, cols);
         }
     }
