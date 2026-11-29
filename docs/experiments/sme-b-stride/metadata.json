@@ -1,7 +1,7 @@
 {
   "date": "2026-10-12",
   "machine": "Apple M4 Max (12 P-cores, 128-byte cache lines, 128 KiB L1d per P-core, 16 MiB L2 per P-cluster), macOS 26.3.1",
-  "load_average_1min": "4.1-6.2 during the chase, 4.6-10.5 during the other runs (desktop machine, other work running)",
+  "load_average_1min": "2.3-5.5 during the chase, 4.6-10.5 during the other runs (desktop machine, other work running)",
   "compiler": "Apple clang 17.0.0 (clang-1700.4.4.1)",
   "flags": "-O3 -DNDEBUG -mcpu=apple-m4 -ffast-math -funroll-loops (CMake Release, HPC_ENABLE_SME=ON)",
   "commands": {

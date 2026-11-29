@@ -127,9 +127,41 @@ start on a cache-line boundary, so each one spans two lines.
 A set-associative cache stores each line in one set, chosen from the
 line's address, and each set holds a fixed number of lines (its ways). In
 the simplest scheme, modulo indexing, the set comes straight from the
-address bits just above the line offset. With 128-byte lines and 128 sets,
-a line's set is its line number modulo 128. In such a cache, the rows of
-one B strip land like this:
+address bits just above the line offset.
+
+The two machines' data caches:
+
+**Apple M4 Max, performance core.** Sizes and line size from `sysctl`
+(`hw.perflevel0.*`, `hw.cachelinesize`); Apple documents nothing else.
+
+| Level | Size, shared by | Line | Ways | Sets | Latency, cycles | How the set is chosen | Lines a 16 KiB stride keeps |
+|---|---|--:|--:|--:|--:|---|--:|
+| L1 data | 128 KiB, one core | 128 B | 8 (measured) | 128 (derived) | 3 | Address bits 7–13, modulo (inferred: 128 sets × 128 B is one 16 KiB page, so the index fits in the page offset) | 8 |
+| L2 | 16 MiB, 6 cores (one cluster) | 128 B | undocumented | undocumented | 26–27 | Physical address; function undocumented | ~600–700 (measured; modulo indexing would allow 1,024) |
+| SLC | ~48 MB, whole chip (unofficial estimate) | undocumented | undocumented | undocumented | ~151 | Memory-side, in front of DRAM; undocumented | not measured |
+
+**AMD Ryzen 9 9950X (Zen 5), one core.** Size, line, ways and sets as Linux
+reports them (`/sys/devices/system/cpu/cpu2/cache`).
+
+| Level | Size, shared by | Line | Ways | Sets | Latency, cycles | How the set is chosen | Lines a 4 KiB stride keeps |
+|---|---|--:|--:|--:|--:|---|--:|
+| L1 data | 48 KiB, one core | 64 B | 12 | 64 | 4 | Address bits 6–11, modulo (inside the 4 KiB page offset) | 12 (measured, = modulo) |
+| L2 | 1 MiB, one core | 64 B | 16 | 1,024 | 14 | Physical address bits 6–15, modulo (consistent with measurement) | 256 (measured, = modulo) |
+| L3 | 32 MiB, 8 cores (one CCD) | 64 B | 16 | 32,768 | ~45 | Physical address hashed across slices; function undocumented | ≥ 16,384 (measured; modulo would allow 8,192) |
+
+Latency is load-to-use, from a dependent pointer chase in random order over
+a contiguous working set that fits the level, at 3.94–3.99 GHz on the M4 and
+5.71 GHz on Zen 5. DRAM is 377–437 cycles on the M4 and about 200 on Zen 5
+([M4 data](../experiments/sme2-machine/README.md#load-latency-by-working-set),
+[Zen 5 data](../experiments/zen5-b-stride/README.md#reading-the-chase)).
+"Measured" ways and line counts come from the strided pointer chases below
+and in the [Zen 5 section](#the-caches-and-what-a-stride-leaves-of-them). The index
+bits for the two L1s and Zen 5's L2 are the simplest mapping that matches
+those counts, not a vendor specification.
+
+With the M4 L1's 128-byte lines and 128 sets, modulo indexing makes a
+line's set its line number modulo 128. In such a cache, the rows of one B
+strip land like this:
 
 ```text
 B in place, rows 16 KiB apart          B packed, rows 128 B apart
@@ -153,7 +185,7 @@ moving each one a set further along.
 
 The model above has the 128 sets of the 128 KiB L1. In the 16 MiB L2, the
 same stride would leave about 1/128 of the cache to these rows: roughly a
-thousand lines rather than 8. The measurements below find about 450–640.
+thousand lines rather than 8. The measurements below find about 600–700.
 
 In general, rows `s` bytes apart (with `s` a multiple of the 128-byte line)
 step through the sets `s / 128` at a time, and so use only
@@ -186,16 +218,29 @@ and the capacity measurements below.
 
 ## Locating the conflicts: L2, not L1
 
-Which cache is it? The number of rows a strip can have before the conflict
-bites measures the capacity of the conflicting sets (shared with whatever
-else the kernel keeps there, such as the A block). So the next experiment
-varies the strip height `Kc` and times only the macro-kernel
+**The large slowdown appears when a B strip grows to roughly 600 rows.
+L1 already loses reuse after eight lines at this stride.** The question
+is therefore which cache keeps the rows available after they leave L1,
+and why that reuse fails at a few hundred rows.
+
+Each row segment of B in this experiment occupies one 128-byte cache
+line. The kernel reads the strip repeatedly, once for each A strip. If
+the B lines remain cached between passes, those passes are fast. If they
+evict one another, the kernel must fetch them from a slower level on
+every pass.
+
+### 1. Find where the GEMM loses reuse
+
+Varying `Kc` changes the number of rows in the B strip. Compare two
+layouts: rows 16,384 bytes apart, which conflict, and rows 16,512 bytes
+apart, which spread across cache sets. Both perform the same arithmetic.
+Only the macro-kernel is timed; A is packed and B laid out beforehand
 ([`sme_b_stride_probe`](https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/experiments/sme_b_stride_probe.cpp);
-A packed and B laid out once, N = 1024, Mc = 1024, 9 shuffled repetitions).
+N = 1024, Mc = 1024, nine shuffled repetitions).
 
 ![Macro-kernel throughput against rows per B strip, rows 16 KiB vs 16,512 B apart](assets/sme2-strip-height.svg)
 
-| Rows per strip | rows 16,384 B apart | rows 16,512 B apart | ratio |
+| Rows per strip (`Kc`) | 16,384-byte stride, GFLOP/s | 16,512-byte stride, GFLOP/s | Conflicting / padded |
 |---:|---:|---:|---:|
 | 64 | 630 | 786 | 0.80 |
 | 256 | 1,200 | 1,434 | 0.84 |
@@ -205,37 +250,71 @@ A packed and B laid out once, N = 1024, Mc = 1024, 9 shuffled repetitions).
 | 1024 | 626 | 1,698 | 0.37 |
 | 2048 | 500 | 1,584 | 0.32 |
 
-From 64 to 576 rows the power-of-two stride costs 14–26%. Between 576 and
-640 rows it breaks, and from there it gets worse with every row added, down
-to a third of the padded throughput at the library's Kc = 2,048. The
-pointer chase below shows L1 keeping only 8 lines at this stride, which
-fits 8-way sets (an inference; the associativity isn't documented). The
-conflicting structure holds roughly 600 rows, far more than L1 keeps here,
-which points to L2 as the conflicting level.
+The important comparison is **576 → 640 rows**. With the conflicting
+stride, throughput falls from 1,236 to 946 GFLOP/s; with padding, it stays
+near 1,670. As the strip grows further, only the conflicting layout keeps
+slowing down. This suggests that the conflicting layout has exhausted a
+cache's usable capacity, even though the padded layout still fits.
 
-A pointer chase on a CPU core, one dependent load per line, measures the
-capacity at this stride without SME involved (cycles per load at
-3.99 GHz; best of 5, from a separate run):
+But throughput alone does not identify that cache. For that, measure
+load latency separately.
 
-| Lines, 16 KiB apart | 8 | 16 | 448 | 512 | 768 | 1,024 | 2,048 |
-|---|--:|--:|--:|--:|--:|--:|--:|
-| cycles per load | 3 | 24 | 33 | 41 | 52 | 100 | 144 |
+### 2. Identify the cache from load latency
 
-Only 8 lines stay in L1 (3 cycles). Up to 448 lines the loads hit L2, at
-about 24 cycles (part 2's machine table, from a different chase, gives
-26–27). From 256 lines on it's about 33, because each line sits alone on
-its own 16 KiB page and also misses the 128-entry first-level TLB. In the
-archived run the next step comes between 448 and 512 lines (it moved up to
-640 in other, unarchived runs), and beyond that the loads go further out.
-The SME kernel breaks at a similar size, between 576 and 640 rows. The two
-measurements agree on the scale: a power-of-two stride leaves this data a
-few hundred lines of a 131,072-line L2.
+A pointer chase repeatedly visits one line per row. Each load depends on
+the previous load's result, so the CPU cannot hide the latency by issuing
+the loads together. Increasing the number of lines reveals when they stop
+fitting in each cache. The chase runs at two strides: 16 KiB, which
+conflicts, and 16,512 bytes, which spreads the lines over all the sets.
+Both put every line on its own 16 KiB page, so they miss the TLB equally;
+only the set mapping differs
+([`cache_chase`](https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/experiments/cache_chase.cpp)).
 
-Two independent experiments find matching capacity thresholds, which
-strongly suggests that L2 conflicts cause the collapse. Neither shows
-individual set mappings, and neither replaces hardware counters, which
-macOS doesn't expose. What they establish is a capacity scale that fits L2
-and not L1.
+This runs on the CPU core without SME (cycles per load at 4.41 GHz;
+best of five repetitions, in a separate run):
+
+| Lines | 8 | 16 | 256 | 512 | 640 | 768 | 1,024 | 2,048 |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| 16,384 B apart | 3 | 22 | 32 | 35 | 36 | 50 | 100 | 152 |
+| 16,512 B apart | 3 | 3 | 9 | 11 | 11 | 12 | 12 | 30 |
+
+There are three useful observations:
+
+- **L1 reuse ends after eight lines at 16 KiB.** Eight lines take three
+  cycles per load; 16 take 22 cycles, consistent with L2 access. L1
+  conflicts are therefore already present far below the GEMM's roughly
+  600-row drop.
+- **L2 reuse ends at roughly 600–700 lines.** At 16 KiB, latency stays
+  flat at about 33–36 cycles up to ~576 lines, then rises from 640–768
+  (the exact point varied across four runs) toward the much higher
+  latencies beyond L2. The plateau sits above the
+  22 cycles of the 16-line chase because every line is on its own page, and the
+  first-level TLB holds only 128 entries.
+- **The padded stride removes both steps.** With the same number of
+  pages, lines 16,512 bytes apart stay in L1 (9–12 cycles, the extra over
+  three cycles being the TLB) up to 1,024 lines, which is all of the
+  128 KiB L1. They reach L2 only beyond that capacity. So the losses at
+  16 KiB come from the sets the stride can use, not from the TLB.
+
+### 3. Connect the two experiments
+
+The GEMM loses substantial reuse between 576 and 640 rows. The CPU
+pointer chase falls out of L2 between about 640 and 768 lines at the same
+stride, and not at all with padding. The thresholds are close but need
+not be identical: the two tests have different access patterns, and the
+GEMM also keeps A and C in the cache.
+
+Together, the results point to **L2 conflicts as the cause of the large
+collapse**. L1 conflicts may contribute to the smaller penalty already
+visible at short strips, but they do not explain the new drop near 600
+rows. At 640 rows the useful B data is only 80 KiB, far below the 16 MiB
+L2's total capacity; the problem is how few sets this stride can use.
+
+This remains an inference. Neither experiment reveals the M4's set
+mapping or directly counts SME cache misses. The evidence is the
+combination of a stride-dependent throughput drop, recovery with padding,
+and a latency test in which the same padding, with the same number of
+pages, keeps the lines out of L2.
 
 ## Fix 1: pad the leading dimension
 
@@ -297,9 +376,9 @@ The core runs at 5.71 GHz, pinned, on an idle machine, with GCC 13.3.
 
 ### The caches, and what a stride leaves of them
 
-Zen 5's caches are documented and reported by Linux: 64-byte lines, a
-48 KiB L1 with 64 sets of 12 ways, a 1 MiB L2 with 1,024 sets of 16 ways,
-and a 32 MiB L3 shared by 8 cores. In a modulo-indexed cache, lines `s`
+Zen 5's cache geometry is in the [table above](#why-16-kib-is-special-rows-competing-for-one-cache-set):
+64-byte lines, L1 with 64 sets of 12 ways, L2 with 1,024 sets of 16 ways.
+In a modulo-indexed cache, lines `s`
 bytes apart use `sets / gcd(s / 64, sets)` of its sets. For L1, every
 multiple of 4 KiB (64 lines) gives the same result: one set, 12 lines. L2
 aliases every 64 KiB, so its share halves each time the stride doubles.
@@ -406,16 +485,12 @@ The modulo model explains why regular strides can cause conflicts, but
 address translation and cache indexing determine the actual mapping.
 
 L1 can look up a set while the TLB translates the address when its index
-bits lie within the page offset. A simple mapping consistent with these
-measurements uses bits 6–11 on Zen 5 and bits 7–13 on the M4:
-
-| | Page size | Lines per set at the conflicting stride | L1 capacity |
-|---|--:|--:|--:|
-| Zen 5 | 4 KiB | 12 | 48 KiB |
-| M4 P-core | 16 KiB | 8 (inferred) | 128 KiB |
-
-A page-sized stride repeats those index bits. The pointer chases retain
-exactly 12 and eight lines respectively before latency rises to L2.
+bits lie within the page offset. On both machines one way of L1 is exactly
+one page (64 sets × 64 B = 4 KiB on Zen 5, 128 sets × 128 B = 16 KiB on
+the M4), so the index is bits 6–11 and 7–13 respectively
+([table](#why-16-kib-is-special-rows-competing-for-one-cache-set)). A
+page-sized stride repeats those index bits, and the pointer chases retain
+exactly 12 and eight lines, one set's ways, before latency rises to L2.
 
 L2 indexing extends above the page offset. The physical pages assigned by
 the OS can therefore affect which sets a virtual stride reaches. The
