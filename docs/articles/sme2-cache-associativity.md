@@ -155,7 +155,7 @@ a contiguous working set that fits the level, at 3.94–3.99 GHz on the M4 and
 ([M4 data](../experiments/sme2-machine/README.md#load-latency-by-working-set),
 [Zen 5 data](../experiments/zen5-b-stride/README.md#reading-the-chase)).
 "Measured" ways and line counts come from the strided pointer chases below
-and in the [Zen 5 section](#the-caches-and-what-a-stride-leaves-of-them). The index
+and in the [Zen 5 section](#the-same-experiment-on-amd-zen-5). The index
 bits for the two L1s and Zen 5's L2 are the simplest mapping that matches
 those counts, not a vendor specification.
 
@@ -361,55 +361,37 @@ all. At these sizes it pays for itself several times over.
 
 ## The same experiment on AMD Zen 5
 
-Part 1's AVX-512 kernel, `gemm_simd_blocked<Zmm>`, also reads B in place,
-and it also slows down at power-of-two sizes: FP32 at N = 1024 and FP64 at
-N = 512, both with rows 4 KiB apart ([part 1](simd-gemm.md)). Here the
-experiments above are repeated on one core of an AMD Ryzen 9 9950X, with a
-GEMM built from the library's micro-kernel at an 8 × 2 register tile and
-64-row blocks
+Part 1's AVX-512 kernel also reads B in place and slows down when B's rows
+are 4 KiB apart ([part 1](simd-gemm.md)). The experiments above were
+repeated on one Ryzen 9 9950X core (5.71 GHz, pinned, idle machine,
+GCC 13.3), with a GEMM built from the library's micro-kernel at an 8 × 2
+tile and 64 × 256 × 512 blocks
 ([`avx512_b_stride`](https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/experiments/avx512_b_stride.cpp),
 data in [experiments/zen5-b-stride](https://github.com/vdeviatkov/hpc-math-core/tree/main/docs/experiments/zen5-b-stride)).
-The library kernel itself, with an 8 × 3 tile and 512 × 256 × 512 blocks,
-drops 5% from FP32 N = 512 to 1024 in `bench_gemm`
-([docs/kernels](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/kernels/README.md)).
-The core runs at 5.71 GHz, pinned, on an idle machine, with GCC 13.3.
 
 ### The caches, and what a stride leaves of them
 
-Zen 5's cache geometry is in the [table above](#why-16-kib-is-special-rows-competing-for-one-cache-set):
-64-byte lines, L1 with 64 sets of 12 ways, L2 with 1,024 sets of 16 ways.
-In a modulo-indexed cache, lines `s`
-bytes apart use `sets / gcd(s / 64, sets)` of its sets. For L1, every
-multiple of 4 KiB (64 lines) gives the same result: one set, 12 lines. L2
-aliases every 64 KiB, so its share halves each time the stride doubles.
+With 64-byte lines, every multiple of 4 KiB maps to a single L1 set
+(12 lines), and L2's share halves each time the stride doubles. The
+pointer chase runs on 2 MiB huge pages, so a strided walk doesn't also miss
+the TLB. Cycles per load:
 
-The pointer chase measures this directly. Unlike the M4's, it runs on
-2 MiB huge pages, so a strided walk doesn't also miss the TLB. Cycles per
-load at 5.71 GHz:
+| Lines | 12 | 16 | 96 | 256 | 384 | 16,384 |
+|---|--:|--:|--:|--:|--:|--:|
+| 4 KiB apart | 4 | **14** | 14 | 14 | **45** | 45 |
+| 16 KiB apart | 4 | **14** | **45** | 46 | 46 | 47 |
+| 4 KiB + 64 B apart | 4 | 4 | 4 | 4 | 4 | 37 |
 
-| Lines | 12 | 16 | 64 | 96 | 128 | 192 | 256 | 384 | 16,384 | 32,768 |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| 64 B apart (dense) | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 14 | 43 |
-| 4 KiB apart | 4 | **14** | 14 | 14 | 14 | 14 | 14 | **45** | 45 | 197 |
-| 8 KiB apart | 4 | **14** | 14 | 14 | 14 | **45** | 45 | 45 | 45 | 275 |
-| 16 KiB apart | 4 | **14** | 14 | **45** | 46 | 35 | 46 | 46 | 47 | 174 |
-| 4 KiB + 64 B apart | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 37 | 48 |
-
-At every power-of-two stride, L1 (4 cycles) keeps exactly 12 lines, and
-L2 (14 cycles) keeps 256, 128 and 64 lines at 4, 8 and 16 KiB (16 at
-64 KiB). Those are the modulo model's numbers, to the line. One line more
-of stride keeps everything in L1 up to its 768-line capacity. L3 (about
-45 cycles) keeps 16,384 lines even at these strides, at least twice what
-plain modulo indexing of its 32,768 sets would allow, so its set index
-isn't just the plain address bits. (The 192-line value at 16 KiB, 35, sits
-between two levels and is a single sample.)
+L1 keeps exactly 12 lines and L2 keeps 256 lines at 4 KiB and 64 at
+16 KiB, the modulo model's numbers to the line; one more line of stride
+keeps everything in L1 up to its 768-line capacity. L3 keeps 16,384 lines
+at these strides, twice what plain modulo indexing would allow, so its set
+index is hashed. The chase at 8 and 64 KiB is in the data.
 
 ### What it costs the GEMM
 
-The same multiplication with only B's row stride changed, as on the M4,
-using fixed 64 × 256 × 512 blocking and the 8 × 2 micro-kernel. This
-harness isn't `bench_gemm`, and its absolute numbers are about a fifth
-lower (220 against 282 GFLOP/s at N = 1024), so only the ratios matter:
+The same multiplication with only B's row stride changed (GFLOP/s, median
+of 5). This harness isn't `bench_gemm`, so only the ratios matter:
 
 | N = M = K | B rows `4N` bytes apart | + 64 B | Change |
 |---|--:|--:|--:|
@@ -417,67 +399,39 @@ lower (220 against 282 GFLOP/s at N = 1024), so only the ratios matter:
 | 2048 (8 KiB) | 209 | 250 | −16% |
 | 4096 (16 KiB) | 178 | 214 | −17% |
 
-GFLOP/s, median of 5. Changing N instead shows the same dips against the
-mean of the neighbouring sizes: −13% at N = 1024 (992: 258, 1024: 222,
-1056: 253), −17% at 2048 and −16% at 4096. The M4 lost 68% at N = 4096;
-Zen 5 loses about a sixth.
+The M4 lost 68% at N = 4096; Zen 5 loses about a sixth.
 
 ### Which cache: L1 for short strips, L2 from 256 rows
 
-The strip-height sweep changes only how many rows (Kc) the reused block of
-B has, at several strides (M = 512, K = 2048, N = 1024, GFLOP/s):
+Unlike the M4, Zen 5 has hardware counters, so the misses can be counted
+directly. Varying the rows per B block (M = 512, K = 2048, N = 1024), each
+power-of-two stride against the same stride + 64 B, per 1,000 FP
+operations
+([counters](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/zen5-counters/height.csv),
+[throughput](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/zen5-b-stride/height.csv)):
 
-| Rows per block | 4 KiB | 8 KiB | 16 KiB | 6 KiB | 4,352 B | 4 KiB + 64 B | 8 KiB + 64 B | 16 KiB + 64 B |
-|---:|--:|--:|--:|--:|--:|--:|--:|--:|
-| 16 | 148 | 204 | 204 | 240 | 253 | 251 | 251 | 250 |
-| 64 | 251 | 225 | 207 | 296 | 306 | 305 | 305 | 271 |
-| 256 | 274 | 240 | 220 | 313 | 313 | 313 | 308 | 259 |
-| 384 | 261 | 202 | 217 | 308 | 311 | 307 | 302 | 256 |
-| 512 | 246 | 177 | 170 | 243 | 271 | 296 | 280 | 236 |
-| 1024 | 167 | 184 | 140 | 215 | 269 | 279 | 279 | 215 |
+| Rows per block | L1 misses, 4 / 8 / 16 KiB | L2 demand misses, 4 / 8 / 16 KiB | GFLOP/s change |
+|---:|---|---|---|
+| 16 | +65% / +79% / +77% | +15% / −54% / −56% | −41% / −19% / −18% |
+| 64 | +44% / +67% / +65% | +55% / +38% / +29% | −18% / −26% / −24% |
+| 256 | 0% / +11% / +13% | +42% / +27% / +39% | −12% / −22% / −15% |
+| 512 | −8% / +2% / +4% | +81% / +88% / +72% | −17% / −37% / −28% |
 
-(One run per cell, [`height.csv`](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/zen5-b-stride/height.csv); the CSV also has 32, 48, 96, 128, 192 and 768 rows.)
+- **Short strips lose to L1 conflicts.** At 16 rows the strip already has
+  more lines than the 12 L1 ways its rows share: L1 misses rise 65–79%
+  while L2 misses don't.
+- **From 256 rows, the loss is L2 conflicts.** A block this large misses
+  L1 at any stride, but at 4, 8 or 16 KiB its rows can use only 256, 128
+  or 64 of L2's lines, and L2 demand misses rise 27–88%. The library
+  kernel's TileK is 256, so it's in this regime. The missed lines come
+  from L3, not DRAM, which keeps the cost far below the M4's. At 512
+  rows the block fills the 1 MiB L2 by itself, so padded strides slow
+  down too, and the gap widens.
 
-The same configurations counted with `perf`, per 1,000 FP operations, each
-power-of-two stride against the same stride + 64 B
-([data](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/zen5-counters/height.csv)):
-
-| Rows per block | L1 misses, 4 / 8 / 16 KiB | L2 demand misses, 4 / 8 / 16 KiB |
-|---:|---|---|
-| 16 | +65% / +79% / +77% | +15% / −54% / −56% |
-| 64 | +44% / +67% / +65% | +55% / +38% / +29% |
-| 256 | 0% / +11% / +13% | +42% / +27% / +39% |
-| 512 | −8% / +2% / +4% | +81% / +88% / +72% |
-
-- **Short strips lose to L1 conflicts.** At 16 rows, a strip's lines
-  already outnumber the 12 L1 ways its rows share. L1 misses rise 65–79%
-  while L2 misses don't, and the GEMM loses 18–41%.
-- **From 256 rows, the loss is L2 conflicts.** L1 misses change by at most
-  13%, because a block this large misses L1 at any stride. But L2 demand
-  misses rise 27–88%: at 4, 8 or 16 KiB the strip's rows can use only 256,
-  128 or 64 of L2's lines, fewer than the strip holds. The library kernel's
-  TileK is 256, so it's in this regime. The missed lines come from L3
-  (fills from DRAM don't change), which keeps the cost at 12–22% here
-  instead of the M4's two thirds.
-- **From 512 rows,** the block fills L2 by itself (1 MiB) with nothing left
-  for A and C, and it's streamed from L3 at every reuse. Every stride slows
-  down. Power-of-two strides lose 17–44% against padded ones, and 6 KiB
-  loses 11–20% against 4,352 B.
-
-So on Zen 5 the stride matters whenever B's rows are a multiple of 4 KiB
-apart (FP32 with N a multiple of 1024, FP64 with N a multiple of 512), and
-it costs this GEMM 14–17%. On the M4 the same mechanism costs two thirds.
-Padding by one line removes it.
-
-Packing helps too, but less here than on the M4. In this harness's loop
-order, each B block is packed once per 64-row block of A, so packing still
-reads the strided B N / 64 times. Packed, the GEMM runs at 238, 231 and
-202 GFLOP/s at the three power-of-two strides, and at 269, 269 and 234 when
-padded. A GotoBLAS loop order, as in part 2, packs each block of B only
-once. [Part 1's Step 5](simd-gemm.md#step-5-pack-b) does that on Zen 5 with
-the library's tiles and blocks: at N = 4096, AVX-512 runs at 319 GFLOP/s
-packed against 294 in place (+8%), and AVX2, whose 4 KiB strides hurt it
-most, at 167 against 104 (+60%).
+Packing helps less in this harness than on the M4, because its loop order
+re-packs each B block once per 64-row block of A. With a GotoBLAS loop
+order, which packs B once, [part 1's Step 5](simd-gemm.md#step-5-pack-b)
+gains 8% for AVX-512 and 60% for AVX2 at N = 4096.
 
 ## How an address picks its set: L1, L2, and LLC slices
 
@@ -510,8 +464,9 @@ not identify the hash or the slice mapping.
 A conflict miss does not necessarily go to DRAM. Its cost depends on which
 cache can supply the evicted line.
 
-On Zen 5, the pointer chase measures about four cycles for L1, 14 for L2
-and 45 for L3. The GEMM counters show that the extra L2 misses are served
+On Zen 5, L3 is about 45 cycles away
+([table](#why-16-kib-is-special-rows-competing-for-one-cache-set)), against
+14 for L2. The GEMM counters show that the extra L2 misses are served
 from L3, with no increase in DRAM fills. That nearby fallback helps explain
 why the tested strides reduce GEMM throughput by 14–17%.
 
