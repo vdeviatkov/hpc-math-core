@@ -5,6 +5,8 @@ section "SME: B row stride": `bench_gemm --benchmark_filter=BStride/f32`,
 Apple M4 Max, median of 3 interleaved repetitions. The strip-height chart
 reads the raw samples in docs/experiments/sme-b-stride/height.csv, and the
 ladder chart sme2-ladder.csv (docs/benchmarks.md, "The four SME steps").
+metal-ladder.csv holds the N = 4096 column of docs/benchmarks.md,
+section "Apple M4 Max GPU — Metal" (bench_gemm_metal.json).
 lowp-peaks.csv holds the "× FP32" ratios of part 5's peak table
 (docs/experiments/lowp: lowp_peak_*.csv, cuda_peak_sm120a.csv).
 
@@ -161,6 +163,11 @@ def main():
          load_bars("cuda-ladder.csv"), "TFLOP/s", 130, 20,
          references=[(59.7, "FP32 peak 59.7"), (124.4, "Tensor Core peak 124.4")],
          colors={"fma": "#245ea8", "tensor": "#be4d14", "ref": "#8c96a3"})
+    bars("metal-ladder.svg", "Six Metal GEMM levels on an Apple M4 Max GPU",
+         "N = 4096 · 40-core GPU · GPU time of the GEMM alone · level 5 and MPS fp16 take fp16 inputs",
+         load_bars("metal-ladder.csv"), "TFLOP/s", 16, 2,
+         references=[(14.9, "FP32 peak 14.9")],
+         colors={"simt": "#245ea8", "simd": "#be4d14", "ref": "#8c96a3"})
     simd = {"scalar": "#8c96a3", "simd": "#245ea8"}
     bars("simd-zen5.svg", "FP32 GEMM on one Zen 5 core",
          "AMD Ryzen 9 9950X · N = 512 · GCC 13 · one thread",

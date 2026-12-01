@@ -11,7 +11,7 @@ permalink: /articles/sme2-cache-associativity.html
 How the kernel is built, and the machine's caches, TLBs and SME unit, are
 covered in [part 2](sme2-gemm.md).*
 
-> **Matrix multiplication, from SIMD to Tensor Cores** · 1. [SIMD on CPU cores](simd-gemm.md) · 2. [The SME2 matrix unit](sme2-gemm.md) · **3. Cache-set conflicts** (this article) · 4. [CUDA on an RTX 5080](cuda-gemm.md) · 5. [Low-precision formats](lowp-gemm.md)
+> **Matrix multiplication, from SIMD to Tensor Cores** · 1. [SIMD on CPU cores](simd-gemm.md) · 2. [The SME2 matrix unit](sme2-gemm.md) · **3. Cache-set conflicts** (this article) · 4. [GPUs: CUDA and Metal](gpu-gemm.md) · 5. [Low-precision formats](lowp-gemm.md)
 
 A matrix multiplication written for ARM's Scalable Matrix Extension (SME2)
 reached **1,494 GFLOP/s at N = 4000 but only 480 GFLOP/s at N = 4096**.
@@ -525,9 +525,9 @@ nearby cache absorbs the misses, and costly when it cannot.
    which helps explain its larger loss
    ([cache fallback costs](#where-an-evicted-line-goes-l1l2-inclusion-and-the-llc)).
 
-**Next:** [part 4](cuda-gemm.md) builds the same multiplication on an NVIDIA
-GPU, where the bank structure of shared memory plays the role that cache
-sets play here.
+**Next:** [part 4](gpu-gemm.md) builds the same multiplication on two GPUs,
+an NVIDIA RTX 5080 with CUDA and the Apple M4 Max GPU with Metal, where the
+bank structure of on-chip memory plays the role that cache sets play here.
 
 ## Reproduce
 

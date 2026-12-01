@@ -17,7 +17,7 @@ measured with.
 ## Matrix multiplication, from SIMD to Tensor Cores
 
 A five-part series: the same multiplication on CPU vector units (Apple M4
-and AMD Zen 5), on Apple's SME2 matrix unit, and on an NVIDIA GPU, then in
+and AMD Zen 5), on Apple's SME2 matrix unit, and on two GPUs (NVIDIA with CUDA, Apple with Metal), then in
 16- and 8-bit formats on all of them, each step measured.
 
 1. **[Matrix multiplication with SIMD on Apple M4 and AMD Zen 5](articles/simd-gemm.md)**
@@ -29,9 +29,10 @@ and AMD Zen 5), on Apple's SME2 matrix unit, and on an NVIDIA GPU, then in
 3. **[A power-of-two stride cuts SME2 GEMM throughput by two thirds on Apple M4](articles/sme2-cache-associativity.md)**
    — B rows 16 KiB apart cause L2 set conflicts; padding or packing B fixes
    it. On Zen 5 the same effect costs 14–17%.
-4. **[Matrix multiplication on an RTX 5080](articles/cuda-gemm.md)**
-   — nine CUDA kernels, one technique apart, from 3.7 to 120 TFLOP/s; the
-   last, fed by TMA with warp specialisation, matches cuBLAS.
+4. **[Matrix multiplication on GPUs: CUDA on an RTX 5080, Metal on an M4 Max](articles/gpu-gemm.md)**
+   — the same ladder on two GPUs: nine CUDA kernels from 3.7 to 120
+   TFLOP/s, matching cuBLAS, and six Metal kernels to 95% of MPS, with
+   what carried over between them and what didn't.
 5. **[Matrix multiplication in bf16, fp16, INT8 and FP8](articles/lowp-gemm.md)**
    — the speed-up belongs to the instruction, not the bit count: from 0.53×
    FP32 (bf16 on M4 NEON) to 8.3× (INT8 and FP8 on the RTX 5080).

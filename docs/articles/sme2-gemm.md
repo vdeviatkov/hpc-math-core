@@ -11,7 +11,7 @@ permalink: /articles/sme2-gemm.html
 [hpc-math-core](https://github.com/vdeviatkov/hpc-math-core). The kernel
 starts from the CPU SIMD kernel of [part 1](simd-gemm.md).*
 
-> **Matrix multiplication, from SIMD to Tensor Cores** · 1. [SIMD on CPU cores](simd-gemm.md) · **2. The SME2 matrix unit** (this article) · 3. [Cache-set conflicts](sme2-cache-associativity.md) · 4. [CUDA on an RTX 5080](cuda-gemm.md) · 5. [Low-precision formats](lowp-gemm.md)
+> **Matrix multiplication, from SIMD to Tensor Cores** · 1. [SIMD on CPU cores](simd-gemm.md) · **2. The SME2 matrix unit** (this article) · 3. [Cache-set conflicts](sme2-cache-associativity.md) · 4. [GPUs: CUDA and Metal](gpu-gemm.md) · 5. [Low-precision formats](lowp-gemm.md)
 
 Apple M4 exposes its matrix unit through Arm's Scalable Matrix Extension
 (SME2). This article builds a single-precision matrix multiplication

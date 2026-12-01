@@ -11,7 +11,7 @@ swept variants are in
 only fixed sizes are those an API or the hardware sets: the 16 × 16 × 16
 WMMA fragment, the 64-byte rows of the TMA swizzle, the 128-bit vector
 width. The reasoning and profiles behind each level are in the article,
-[*Matrix multiplication on an RTX 5080*](../articles/cuda-gemm.md). Code:
+[*Matrix multiplication on GPUs*](../articles/gpu-gemm.md). Code:
 [`gemm_kernels.cuh`](../../src/cuda/gemm_kernels.cuh). The Metal
 counterpart: [metal.md](metal.md).
 

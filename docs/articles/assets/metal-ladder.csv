@@ -1,0 +1,9 @@
+label,value,group
+"0  naive",1.242,simt
+"1  threadgroup tiles",2.418,simt
+"2  register tile",7.547,simt
+"3  simdgroup matrices",12.354,simd
+"4  + threadgroup staging",11.842,simd
+"5  + fp16 inputs",13.577,simd
+"MPS",13.066,ref
+"MPS fp16",14.369,ref

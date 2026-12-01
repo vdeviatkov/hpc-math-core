@@ -1,7 +1,8 @@
 # Apple M4 Max GPU: Metal kernels, MPS and FMA peak
 
 Raw data behind [benchmarks.md § Apple M4 Max GPU — Metal](../../benchmarks.md#apple-m4-max-gpu--metal)
-and the tile sweep in [docs/kernels/metal.md](../../kernels/metal.md).
+the tile sweep in [docs/kernels/metal.md](../../kernels/metal.md), and
+Part II of the article [*Matrix multiplication on GPUs*](../../articles/gpu-gemm.md).
 Apple M4 Max, 40-core GPU, macOS 26.3.1, Apple Clang 17, on AC power,
 automatic power mode. The kernels: [`src/metal/gemm.metal`](../../../src/metal/gemm.metal),
 interface and level list: [`src/gemm/metal.hpp`](../../../src/gemm/metal.hpp).

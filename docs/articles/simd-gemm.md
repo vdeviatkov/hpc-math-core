@@ -11,7 +11,7 @@ permalink: /articles/simd-gemm.html
 AMD Ryzen 9 9950X (Zen 5). The code is in
 [hpc-math-core](https://github.com/vdeviatkov/hpc-math-core).*
 
-> **Matrix multiplication, from SIMD to Tensor Cores** · **1. SIMD on CPU cores** (this article) · 2. [The SME2 matrix unit](sme2-gemm.md) · 3. [Cache-set conflicts](sme2-cache-associativity.md) · 4. [CUDA on an RTX 5080](cuda-gemm.md) · 5. [Low-precision formats](lowp-gemm.md)
+> **Matrix multiplication, from SIMD to Tensor Cores** · **1. SIMD on CPU cores** (this article) · 2. [The SME2 matrix unit](sme2-gemm.md) · 3. [Cache-set conflicts](sme2-cache-associativity.md) · 4. [GPUs: CUDA and Metal](gpu-gemm.md) · 5. [Low-precision formats](lowp-gemm.md)
 
 A fast matrix multiplication starts with three decisions: loop order,
 cache reuse, and the number of independent sums kept in registers. This

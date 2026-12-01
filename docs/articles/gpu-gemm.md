@@ -1,0 +1,698 @@
+---
+title: "Matrix Multiplication on GPUs: CUDA on an RTX 5080, Metal on an M4 Max"
+description: "The same GEMM ladder on two GPUs: nine CUDA kernels on an RTX 5080 (3.7 to 120 TFLOP/s, 99% of cuBLAS) and six Metal kernels on an Apple M4 Max (1.2 to 13.6 TFLOP/s, 95% of MPS), with what carried over and what didn't."
+date: 2026-10-15
+series_part: 4
+permalink: /articles/gpu-gemm.html
+---
+# Matrix multiplication on GPUs: CUDA on an RTX 5080, Metal on an M4 Max
+
+*Measured on an NVIDIA GeForce RTX 5080 (Blackwell, sm_120) and on the
+40-core GPU of an Apple M4 Max. The code is in
+[hpc-math-core](https://github.com/vdeviatkov/hpc-math-core).*
+
+> **Matrix multiplication, from SIMD to Tensor Cores** · 1. [SIMD on CPU cores](simd-gemm.md) · 2. [The SME2 matrix unit](sme2-gemm.md) · 3. [Cache-set conflicts](sme2-cache-associativity.md) · **4. GPUs: CUDA and Metal** (this article) · 5. [Low-precision formats](lowp-gemm.md)
+
+The CPU articles got to about 1.6 TFLOP/s with one thread driving Apple's
+matrix unit. A GPU has far more arithmetic than that, but getting it to do
+useful work is mostly a question of where the operands come from.
+
+This article builds the same matrix multiplication twice. On the RTX 5080
+it takes nine CUDA kernels, from a one-liner to a TMA-fed Tensor Core
+kernel that matches cuBLAS. On the M4 Max GPU it takes six Metal kernels,
+ending within a few percent of Apple's MPS. Each kernel adds one idea, and
+two of them make things slower. I kept those in, because they're the most
+instructive part.
+
+**Key results**
+
+- **RTX 5080:** register tiling is the biggest step, 3.7 → 24.3 TFLOP/s.
+  The best FP32 kernel reaches 29.8 TFLOP/s, 77% of cuBLAS SGEMM. Tensor
+  Cores only pay off once the data layout is fixed: 22 TFLOP/s naively,
+  108 with padding and pipelining, and **117–120 TFLOP/s (99% of cuBLAS
+  FP16)** with TMA and a dedicated loader warp.
+- **M4 Max GPU:** register tiling is again the biggest SIMT step (3×).
+  Simdgroup matrices add another 1.7×, to **12.3 TFLOP/s, 83% of the
+  measured FP32 peak and 95% of MPS**. fp16 inputs give 10–19% more, from
+  moving fewer bytes, not from faster math.
+- **What carried over:** register reuse, conflict-free on-chip memory,
+  enough independent work per synchronisation. **What didn't:** an
+  explicit shared-memory stage helps on Apple's GPU where it didn't on
+  NVIDIA's, and the reverse holds for staging the matrix-unit operands.
+
+## Two GPUs, one vocabulary
+
+Both GPUs run threads in groups of 32 that execute in lockstep, and both
+give a group of those a small, fast scratchpad it manages by hand. The
+names differ:
+
+| Concept | CUDA | Metal |
+|---|---|---|
+| Lockstep group of 32 threads | warp | simdgroup |
+| Group of threads sharing a scratchpad | thread block | threadgroup |
+| The scratchpad | shared memory | threadgroup memory |
+| Barrier inside the group | `__syncthreads()` | `threadgroup_barrier()` |
+| Small matrix multiply by a whole group | `mma.sync` / `wmma::` | `simdgroup_multiply_accumulate` |
+| Fragment shape | 16 × 8 × 16 (fp16) | 8 × 8 × 8 |
+| Vendor GEMM | cuBLAS | MPS (`MPSMatrixMultiplication`) |
+
+The big hardware difference is the matrix unit. The RTX 5080 has Tensor
+Cores, which do twice the FMA lanes' work per cycle in fp16. The M4's GPU
+has no separate matrix unit: simdgroup matrices run on the ordinary FP32
+ALUs, and fp16 runs at the FP32 rate. So on Apple's GPU, the matrix API is
+a way to spend fewer instructions on operands, not a way to get more
+flops.
+
+## The machines, measured
+
+| | RTX 5080 | M4 Max GPU |
+|---|--:|--:|
+| Cores | 84 SMs | 40 GPU cores |
+| FP32 lanes per core | 128 | 128 |
+| Resident threads per core | 1,536 | — (not exposed) |
+| On-chip scratchpad | 100 KiB per SM | 32 KiB per threadgroup (Metal limit) |
+| Last-level cache | 64 MiB L2 | system-level cache, shared with the CPU |
+| Memory | 16 GB, 256-bit bus; 812 GB/s measured copy | unified with the CPU; not measured here |
+| **FP32 FMA peak, measured** | **59.7 TFLOP/s** | **14.9 TFLOP/s** |
+| fp16 matrix peak, measured | 124.4 TFLOP/s (Tensor Cores) | 15.8 TFLOP/s (same ALUs) |
+| FP64 | 0.82–0.96 TFLOP/s | none |
+
+The peaks come from small kernels that only do FMAs on registers (and,
+on the RTX, `mma.sync` and a 1 GiB copy): [`cuda_peak.cu`][cuda-peak] and
+[`fma_peak`][m-fma-peak] in the Metal source. On the RTX 5080, the SM clock
+moves with power, 2.83 GHz under FP32 load and 2.89–2.90 GHz otherwise.
+The M4 Max number works out to 40 × 128 × 2 at about 1.45 GHz.
+
+The RTX's numbers say a kernel needs 74 flops per byte of DRAM traffic to
+be compute-bound on the FMA cores (59.7 / 0.812), 153 on the Tensor Cores.
+A 4096² FP32 GEMM does 683 flops per byte if each element crosses DRAM
+once. So DRAM isn't the limit at this size on either GPU. What matters is
+how often each element is re-read from cache and from the scratchpad.
+
+### Occupancy, briefly
+
+An NVIDIA SM keeps up to 48 warps resident and switches to a ready one
+whenever another stalls on memory. How many fit, the *occupancy*, depends
+on registers and shared memory per block. A block of 256 threads at 128
+registers each needs 32,768 of the SM's 65,536 registers, so two blocks
+fit: 16 of 48 warps, 33%. This number comes back below. Metal exposes no
+occupancy or register counter, which limits how far the Metal half can be
+explained.
+
+### How the kernels are timed
+
+Both sides time the GEMM alone, with A, B and C already in GPU-visible
+memory and one untimed warm-up call first.
+
+- **CUDA:** CUDA events around the launch
+  ([`gemm_cuda_time_ms`][cu-time], [`bench_gemm_cuda.cpp`][bench-cuda]).
+  PCIe transfers are excluded. At N = 4096 they would take ~12 ms, several
+  times the GEMM, so these numbers describe data that already lives on the
+  GPU. Throughput is CUDA 13.4 at each level's best tiles; counters are
+  Nsight Compute (CUDA 13.2) at N = 4096 with `--clock-control none`.
+- **Metal:** one command buffer of back-to-back dispatches, long enough to
+  last ≥ 5 ms, timed by its `GPUStartTime`/`GPUEndTime`
+  ([`gpu_seconds`][m-gpu-seconds], [`bench_gemm_metal.cpp`][bench-metal]).
+  The memory is unified, so there's no transfer to exclude.
+
+One warning about the Metal numbers. On this laptop the absolute GPU rate
+varies by up to 3× between runs (MPS at N = 4096: 13.1 TFLOP/s in the
+published run, 4.5 in others), while the register-only FMA peak stays at
+14.2–14.9. That looks like power limiting under sustained memory traffic.
+Every Metal table below comes from one interleaved run, so compare rows,
+not runs ([details][metal-data]).
+
+---
+
+## Part I: CUDA on the RTX 5080
+
+### Level 0: one thread per output — 3.7 TFLOP/s
+
+Code: [`kernel_naive`][cu-naive].
+
+```
+i, j = this thread's row and column
+acc = 0
+for k in 0..K:  acc += A[i][k] * B[k][j]
+C[i][j] = acc
+```
+
+With 16 × 16 blocks, a warp covers two rows of 16 threads. They read the
+same 16 elements of B and broadcast one A(i,k) each. The caches cope well
+(L1 hits 87% of sectors, L2 94% of the rest). The problem is instructions:
+every FMA needs two loads, and the FMA pipe is busy 13% of the time.
+
+### Level 1: shared-memory tiles — 3.4 TFLOP/s, slower
+
+Code: [`kernel_blocked`][cu-blocked].
+
+Each block copies 16 × 16 tiles of A and B into shared memory and
+computes from there, cutting global loads 16×. It runs 9% *slower*. It
+still issues two loads per FMA, now from shared memory, and adds two
+barriers per 16 FMAs. Level 0's loads were already L1 hits, so nothing
+was saved. Reuse has to happen in registers.
+
+### Level 2: register tiling — 24.3 TFLOP/s
+
+Code: [`kernel_reg_tile`][cu-reg-tile], inner loop [`tile_fma`][cu-tile-fma]
+and [`fma_outer`][cu-fma-outer].
+
+Each thread now owns an 8 × 8 block of C in 64 registers. A 256-thread
+block covers 128 × 128 outputs and stages 128 × 32 / 32 × 128 tiles of A
+and B. Per k step a thread reads 8 values of A, 8 of B, and does all 64
+products:
+
+```
+for k in 0..BK:
+    a[0..TM] = As[k][tm ..]            # TM loads
+    b[0..TN] = Bs[k][tn ..]            # TN loads
+    acc[m][n] += a[m] * b[n]           # TM × TN FMAs, all pairs
+```
+
+This is the CPU articles' micro-kernel, written for one thread. Each
+shared-memory load now feeds four FMAs instead of half of one: **6.6×
+Level 0**, the biggest step in the ladder.
+
+What still holds it back (profiled at BK 16, 3% slower than BK 32):
+128 registers per thread allow two blocks per SM (33% occupancy), the FMA
+pipe is busy 50% of the time, and 47% of shared-load wavefronts are bank
+conflicts, because lanes reading `Bs[k][tn + n]` with `tn` 8 floats apart
+land in the same bank every fourth lane.
+
+How the tiles get *loaded* matters too. If consecutive threads load
+consecutive rows of A, a warp touches 32 different cache lines. Having
+them load consecutive elements of a row (coalesced) and transposing on the
+store to shared memory made this level 27% faster and the next one 36%.
+
+### Level 3: double buffering — 26.6 TFLOP/s
+
+Code: [`kernel_double_buf`][cu-double-buf], pipeline helper
+[`cp_async_pipeline`][cu-pipeline].
+
+Two shared-memory buffers alternate: compute on tile k while tile k + 1
+is copied in with `cp.async`, which goes global → shared without passing
+through registers or stalling the thread. +9%. The same helper drives the
+later kernels:
+
+```
+issue copies for tiles 0 .. STAGES-2
+for kt in 0..k_tiles:
+    wait until tile kt has landed; barrier
+    issue copy for tile kt + STAGES-1 (if any)
+    compute on buffer kt % STAGES
+```
+
+### Level 4: 128-bit loads — 29.8 TFLOP/s, 77% of cuBLAS
+
+Code: [`kernel_vectorized`][cu-vectorized], layout [`swizzle`][cu-swizzle].
+
+Tiles are now loaded with `float4`. Padding rows by one float would break
+16-byte alignment, so an XOR swizzle spreads rows across banks instead:
+
+```cuda
+// W elements per vector, SLOTS vectors per row
+int swizzle(int row, int col) { return ((col / W) ^ (row & (SLOTS - 1))) * W + col % W; }
+```
+
+The real win is on the read side. A thread's A and B values now sit in
+aligned `float4` slots, so four 128-bit reads replace sixteen 32-bit ones,
+and that frees registers:
+
+| 8 × 8 per thread, N = 4096 | Scalar shared reads | 128-bit shared reads |
+|---|--:|--:|
+| Registers per thread | 255 | **128** |
+| Blocks per SM (occupancy) | 1 (17%) | 2 (33%) |
+| TFLOP/s | 13.1 | **26.9** |
+
+The sweep then picked 16 × 8 outputs per thread
+([sweep][cuda-tiles]): 28.4 TFLOP/s at N = 4096, and **29.8 at N = 8192,
+77% of cuBLAS SGEMM** (38.7) and 50% of the FP32 peak. cuBLAS itself gets
+65%.
+
+### Tensor Cores
+
+A warp issues `mma.sync.m16n8k16`: a 16 × 16 fp16 tile of A times a
+16 × 8 tile of B, accumulated in fp32, 4,096 flops in one instruction,
+about 512 flops per SM per cycle. The cost is precision: rounding inputs
+to fp16's 10-bit mantissa alone gives errors around 1e-3, and fp16's range
+is much smaller.
+
+### Level 5: WMMA — 22.2 TFLOP/s, below the FMA kernels
+
+Code: [`kernel_wmma`][cu-wmma].
+
+Each warp owns one 16 × 16 output tile, converting FP32 to fp16 on the way
+into shared memory. It's slower than Levels 3 and 4. Profiled at 4 × 4
+warps, the Tensor pipe is busy only 12% of the time and 88% of
+shared-load wavefronts are bank conflicts: `load_matrix_sync` reads 16
+rows with a 128-byte pitch, so every row starts in the same bank. One
+fragment per warp and one k step per barrier leave nothing to overlap.
+
+### Level 6: raw `ldmatrix` + `mma.sync` — 18.6 TFLOP/s
+
+Code: [`kernel_mma_ldmatrix`][cu-ldmatrix].
+
+Same tiles, one level lower: `ldmatrix` loads straight into the registers
+`mma.sync` wants. With 2 × 8 warps it's 16% below Level 5, with 4 × 4 it's
+17% above. Either way, 80% of shared loads are still bank conflicts. A
+lower-level API doesn't fix a data-layout problem.
+
+### Level 7: pipelined Tensor Cores — 107.9 TFLOP/s
+
+Code: [`kernel_wmma_pipelined`][cu-wmma-pipelined].
+
+This is where the Tensor Cores start to pay, using the structure CUTLASS
+is built on:
+
+1. **128 × 128 block tile, k step 32**, so each barrier covers 8× more work.
+2. **64 × 32 outputs per warp** (4 × 2 fragments). Each k sub-step issues
+   8 MMAs from 6 fragment loads. Register tiling again, at fragment size.
+3. **Double buffering with `cp.async`.** It can't convert types, so A and
+   B are converted to fp16 in global memory first.
+4. **Padded shared memory**: 8 extra halves (16 bytes) per row, the
+   smallest pad that keeps everything aligned. It's the fix from
+   [part 3](sme2-cache-associativity.md) in a different memory: there one
+   extra cache line per row moved B's rows into different cache sets, here
+   16 bytes move them into different banks.
+
+Padding alone is worth +24% (Nsight kernel time, 32 × 64 warp tiles):
+
+| Level 7 at N = 4096 | Unpadded | Padded |
+|---|--:|--:|
+| Shared-load bank conflicts | 85% | **1%** |
+| Tensor pipe busy | 68% | **86%** |
+| TFLOP/s | 80.8 | **100.5** |
+
+Occupancy is 32% (118 registers and 37 KiB of shared memory per block).
+With 64 × 32 warp tiles it reaches **107.9 TFLOP/s at N = 8192: 87% of the
+Tensor Core peak, 91% of cuBLAS FP16.**
+
+### Level 8: TMA and warp specialisation — 117.6 TFLOP/s
+
+Code: [`kernel_tma`][cu-tma], host side [`launch_tma`][cu-launch-tma] and
+[`wave_efficiency`][cu-wave]. Shared with the low-precision formats of
+[part 5](lowp-gemm.md).
+
+Level 7's Tensor pipe is 86% busy, but its warps execute 222 million
+instructions to issue 34 million MMAs. The rest is address arithmetic and
+one `cp.async` per 16 bytes. Hopper and Blackwell (sm_90+) can take that
+work off the warps:
+
+- **TMA** (Tensor Memory Accelerator) is a copy engine. The host describes
+  the matrix once (`cuTensorMapEncodeTiled`); then one instruction from
+  one thread copies a whole 128 × 32 tile into shared memory.
+- **Hardware swizzle instead of padding.** TMA permutes the four 16-byte
+  chunks of each 64-byte row (chunk c of row r goes to c XOR (r/2 mod 4)),
+  so an `ldmatrix` hits eight different bank groups.
+- **Warp specialisation.** One producer warp only issues TMA copies; four
+  or eight consumer warps only run `ldmatrix` and `mma.sync`. They hand
+  off through two `mbarrier`s per stage. No `__syncthreads()` in the loop.
+- **64 × 64 warp tiles, deep pipeline.** 32 MMAs per 8 fragment loads.
+  Four or six stages fill 96 KiB of shared memory, so one block per SM, at
+  10–19% occupancy. The stages in flight hide latency, not other warps.
+- **Tile chosen by wave fill.** With one block per SM, blocks run in waves
+  of 84. The host picks 128 × 128 over 128 × 256 when that fills the last
+  wave more than 5% better: at N = 1024 and 4096
+  ([measurements][tuning-l8]).
+
+In pseudocode, the kernel is:
+
+```
+setup: full[s], empty[s] barriers for each pipeline stage s
+
+producer warp, lane 0:
+    for kt in 0..k_tiles:
+        s = kt % STAGES
+        if kt >= STAGES: wait(empty[s])          # consumers done with this slot
+        expect(full[s], bytes_per_stage)
+        tma_load(A tile kt -> stage s, signals full[s])
+        tma_load(B tile kt -> stage s, signals full[s])
+
+consumer warps:
+    acc[64x64 per warp] = 0
+    for kt in 0..k_tiles:
+        s = kt % STAGES
+        wait(full[s])
+        for each 32-wide k chunk: ldmatrix fragments, mma.sync into acc
+        lane 0: arrive(empty[s])
+    store acc to C
+```
+
+Level 8 needs rows contiguous along k, so it takes B transposed (N × K);
+the wrapper does that while converting to fp16, which Level 7 does anyway.
+cuBLAS runs at the same rate either way (118.8 vs 118.3 TFLOP/s at
+N = 8192).
+
+| N = 4096, Nsight Compute | Level 7 (32 × 64 warp tiles) | Level 8 |
+|---|--:|--:|
+| Time, ms | 1.41 | **1.28** |
+| Warp instructions executed | 222 M | **76 M** |
+| Tensor pipe busy | 86% | **93%** |
+| Shared-load bank conflicts | 1.1% | **0.02%** |
+| Occupancy | 32% | 10% |
+| Registers per thread | 118 | 186 |
+
+At N = 8192 the Tensor pipe is 99% busy ([profile][profile-l8]). Level 8
+reaches **117.6 TFLOP/s at N = 8192 and 120.3 at 16384, 99% of cuBLAS
+FP16** in the same run. Below 8192 cuBLAS stays ahead (87% at N = 1024,
+93% at 4096), at sizes where Level 8's grid fills only 76–94% of its wave.
+
+### The CUDA ladder
+
+![CUDA GEMM levels at N = 4096 against the measured peaks](assets/cuda-ladder.svg)
+
+| Level | Kernel | N = 1024 | 4096 | 8192 | Occupancy | Registers | Pipe busy | Shared-load conflicts |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| 0 | naive | 3.6 | 3.7 | 3.3 | 100% | 32 | FMA 13% | — |
+| 1 | shared-memory tiles | 3.3 | 3.4 | 3.4 | 100% | 40 | FMA 7% | 0% |
+| 2 | register tile | 14.9 | 24.3 | 24.9 | 33% | 128 | FMA 50% | 47% |
+| 3 | + double buffer | 17.9 | 26.6 | 27.2 | 32% | 128 | FMA 56% | 47% |
+| 4 | + 128-bit loads | 16.3 | 28.4 | **29.8** | 33% | 128 | FMA 54% | 40% |
+| 5 | WMMA (fp16) | 14.8 | 22.2 | 21.2 | 98% | 40 | Tensor 12% | 88% |
+| 6 | `mma.sync` (fp16) | 16.3 | 18.6 | 17.9 | 97% | 40 | Tensor 14% | 80% |
+| 7 | pipelined WMMA (fp16) | 63.3 | 104.7 | 107.9 | 32% | 118 | Tensor 86% | 1% |
+| 8 | TMA + warp specialisation (fp16) | 72.7 | 106.7 | **117.6** | 10% | 186 | Tensor 93% | 0.02% |
+
+TFLOP/s, median of 3 ([data][cuda-json]). Counters from Nsight Compute at
+N = 4096, with Level 2 at BK 16, Level 4 at 8 × 8 per thread, Levels 5–6
+at 4 × 4 warps and Level 7 at 32 × 64 warp tiles ([sizes][cuda-tiles]).
+Levels 5–6 convert inside the kernel; 7–8 get fp16 inputs.
+
+Occupancy doesn't predict speed: Levels 5–6 fill 97–98% of warp slots and
+get 15–17 TFLOP/s; Level 8 fills 10% and gets 107. Against the vendor
+library ([`gemm_cuda_cublas*`][cu-gemm]):
+
+| TFLOP/s | N = 4096 | 8192 | 16384 |
+|---|--:|--:|--:|
+| Level 4, FMA cores | 28.4 | 29.8 | 28.5 |
+| cuBLAS SGEMM | 38.2 | 38.7 | 38.9 |
+| cuBLAS TF32, Tensor Cores | 56.9 | 60.1 | 60.5 |
+| Level 7, FP16 Tensor Cores | 104.7 | 107.9 | 106.0 |
+| **Level 8, FP16 Tensor Cores** | **106.7** | **117.6** | **120.3** |
+| cuBLAS FP16 | 115.0 | 118.3 | 121.2 |
+
+At N = 256 the register-tiled Levels 2–4 are the *slowest* (0.7–0.9
+TFLOP/s against 1.9 for Level 0): a 128 × 128 tile gives 4 blocks for 84
+SMs. In FP64 every kernel, cuBLAS included, lands at 0.85–0.97 TFLOP/s,
+about 1/64 of FP32 on consumer Blackwell, and the ladder doesn't apply.
+
+---
+
+## Part II: Metal on the M4 Max GPU
+
+The Metal kernels follow the same plan with fewer rungs, because there's
+no Tensor Core path to unlock. All six live in one file,
+[`gemm.metal`][m-src], compiled at run time from source; the host side is
+[`gemm_metal.mm`][m-host] and the level list is in [`metal.hpp`][m-hpp].
+Levels 2–5 need tile-multiple shapes and fall back to Level 1 otherwise
+([`effective`][m-effective]).
+
+One Metal-specific trap first. The Metal compiler leaves fixed-trip loops
+over per-thread arrays rolled, which means the accumulators get indexed
+at run time and spill to memory. The 32 × 32 simdgroup kernels then run at
+1.2–2.0 TFLOP/s. Every tile loop in the file is marked
+[`HPC_UNROLL`][m-unroll] (`clang loop unroll(full)`); without it the tile
+sweep is meaningless ([details][metal-unroll]).
+
+### Level 0: one thread per output — 1.2 TFLOP/s
+
+Code: [`gemm_naive`][m-naive]. The same loop as CUDA Level 0, with `fma()`.
+It reaches 8% of peak at N = 4096 and drops to 0.9 TFLOP/s at 8192.
+
+### Level 1: threadgroup tiles — 2.4 TFLOP/s, faster this time
+
+Code: [`gemm_tiled`][m-tiled].
+
+The exact counterpart of CUDA Level 1: 32 × 32 tiles in threadgroup
+memory, one output per thread. Here it gives **1.6–2.7×** over Level 0
+instead of a slowdown. Metal gives no cache counters to show why; my best
+guess is that the GPU's caches catch less of Level 0's pattern than
+NVIDIA's L1 did. 32 × 32 beats 16 × 16 by 4–15% ([sweep][metal-tiles]).
+This level also handles any shape, so it's the fallback for the others.
+
+### Level 2: register tiling — 7.5 TFLOP/s
+
+Code: [`gemm_reg_tile`][m-reg-tile].
+
+Same idea as CUDA Level 2: a 64 × 64 tile per threadgroup, **8 × 4
+outputs per thread**, A stored transposed in threadgroup memory so both
+operand reads are contiguous, and `float4` loads and stores:
+
+```
+for each k0 step of 16:
+    cooperatively load A (64×16, transposed) and B (16×64) into threadgroup memory
+    barrier
+    for k in 0..16:
+        a[0..8] = As[k][my rows];  b[0..4] = Bs[k][my cols]
+        acc[i][j] = fma(a[i], b[j], acc[i][j])   # 32 FMAs from 12 reads
+    barrier
+write acc to C with float4 stores
+```
+
+**3.0× over Level 1** at N = 2048, the largest single step on this GPU
+too. The interesting part is the tile choice: 8 × 8 per thread, which was
+right on the RTX, is 14–31% *slower* here than 8 × 4. Every pipeline
+reports the full 1,024 threads per threadgroup, so it isn't a hard
+thread limit, and Metal shows no register count to check the obvious
+suspect ([sweep][metal-tiles]).
+
+### Level 3: simdgroup matrices — 12.3 TFLOP/s
+
+Code: [`gemm_simd`][m-simd], inner step [`simd_mma`][m-simd-mma].
+
+Each simdgroup owns a 32 × 32 block of C as 4 × 4 `simdgroup_float8x8`
+accumulators, and loads its A and B fragments **straight from device
+memory**, with no threadgroup stage at all. Four simdgroups (2 × 2) make a
+64 × 64 tile. The inner step is the register tile at fragment size:
+
+```
+# one 8-deep k step: FM fragments of A, FN of B, FM × FN multiply-adds
+for i < FM: simdgroup_load(fa[i], a + i*8*lda, lda)
+for j < FN: simdgroup_load(fb[j], b + j*8, ldb)
+for i < FM, j < FN: simdgroup_multiply_accumulate(acc[i][j], fa[i], fb[j], acc[i][j])
+```
+
+That's **1.7× Level 2** and 83% of the FP32 peak, even though the same
+ALUs do the arithmetic. Each element of a fragment load feeds eight
+multiply-adds instead of one, so far fewer instructions go to moving
+operands. It's the Metal analogue of what Level 8 did on NVIDIA: same
+math, less overhead around it.
+
+### Level 4: threadgroup staging — 11.8 TFLOP/s, mostly slower
+
+Code: [`gemm_simd_tg`][m-simd-tg], tile copy [`load_tile`][m-load-tile].
+
+The obvious next step from the CUDA playbook: stage 64 × 16 and 16 × 64
+tiles of A and B in threadgroup memory, so each element comes from device
+memory once per threadgroup instead of once per simdgroup. Rows are
+padded by 16 bytes, the same pad as CUDA Level 7.
+
+```
+for each k0 step of 16:
+    load_tile(A block -> As, padded rows); load_tile(B block -> Bs, padded rows)
+    barrier
+    for kk in 0, 8: simd_mma(acc, &As[my rows][kk], &Bs[kk][my cols])
+    barrier
+```
+
+From N = 1024 to 4096 this is **2–10% slower** than Level 3: the GPU's
+caches were already serving the reuse between simdgroups, and the extra
+copy and barriers cost more than they save. It wins only at N = 8192,
+**11.4 against 6.1 TFLOP/s**, where the operands stop fitting in cache
+and Level 3 collapses. So this level is insurance for large matrices, not
+a speed-up.
+
+### Level 5: fp16 inputs — 13.6 TFLOP/s
+
+Code: the same [`gemm_simd_tg`][m-simd-tg] instantiated with `half`
+inputs (`gemm_simd_tg_f16`); accumulation stays in FP32.
+
+Since fp16 runs at the FP32 rate on this GPU, this can only help by
+moving half the bytes. It does: **10–19% over Level 4** from N = 2048, and
+103–108% of MPS's FP32 path. Compare that with the RTX, where fp16 doubles
+the peak.
+
+### The Metal ladder
+
+![Metal GEMM levels at N = 4096 against the measured peak](assets/metal-ladder.svg)
+
+| Level | Kernel | N = 256 | 1024 | 2048 | 4096 | 8192 |
+|--:|---|--:|--:|--:|--:|--:|
+| 0 | naive | 0.96 | 1.34 | 1.35 | 1.24 | 0.87 |
+| 1 | threadgroup tiles (32 × 32) | 1.49 | 2.35 | 2.43 | 2.42 | 2.34 |
+| 2 | register tile (8 × 4 per thread) | 1.24 | 6.37 | 7.35 | 7.55 | 7.45 |
+| 3 | simdgroup matrices | 2.06 | **10.98** | **12.35** | 12.35 | 6.07 |
+| 4 | + threadgroup staging | 1.50 | 9.88 | 12.13 | 11.84 | **11.38** |
+| 5 | + fp16 inputs | 1.61 | 10.72 | 13.38 | 13.58 | 13.50 |
+| ref | MPS, FP32 | 3.54 | 12.37 | 13.04 | 13.07 | 12.56 |
+| ref | MPS, fp16 inputs | 5.11 | 13.77 | 14.13 | 14.37 | 13.78 |
+
+TFLOP/s, median of 5 interleaved repetitions, one session
+([data][metal-json], [benchmarks.md][bench-metal-md]). Best FP32 kernel
+per column in bold. The tile sweep behind each default is in
+[metal.md][metal-tiles].
+
+Against MPS, the best FP32 kernel reaches 95%, 95% and 91% at N = 2048,
+4096 and 8192. MPS with fp16 inputs is the fastest row, 14.4 TFLOP/s, 97%
+of the peak. At N = 256 MPS is 1.7–3.7× faster than anything here: a
+64 × 64 tile gives 16 threadgroups for 40 cores.
+
+---
+
+## What carried over, and what didn't
+
+| | RTX 5080 (CUDA) | M4 Max GPU (Metal) |
+|---|---|---|
+| Biggest SIMT step | register tile, 6.6× | register tile, 3.0× |
+| Scratchpad tiles without register reuse | 9% slower | 1.8× faster |
+| Matrix-unit path, naive | slower than FMA kernels | 1.7× faster than FMA kernels |
+| Staging matrix operands in the scratchpad | essential (Level 7) | slower until N = 8192 |
+| Padding / swizzle on the scratchpad | +24% (measured ablation) | used, not ablated |
+| fp16 inputs | 2× peak, needs a new kernel structure | +10–19%, bytes only |
+| Best FP32 kernel, % of peak | 50% (29.8 / 59.7) | 83% (12.3 / 14.9) |
+| Best kernel vs vendor | 99% of cuBLAS FP16 | 95% of MPS FP32 |
+
+The register tile is the one idea that paid off everywhere, on both GPUs
+and on the CPUs before them. Everything about the scratchpad is
+GPU-specific: NVIDIA's L1 made explicit tiling pointless until the
+Tensor Cores needed a conflict-free layout, while Apple's GPU wanted the
+tiles early and the matrix-operand stage only once the cache gave out.
+
+The matrix API helped on both, for different reasons. On the RTX it
+unlocks twice the arithmetic, but only once every load around it is
+fixed. On the M4 the arithmetic is the same, and the gain comes entirely
+from issuing fewer operand instructions.
+
+## Correctness
+
+Every kernel is checked element by element against a CPU reference, with
+inputs uniform in [−1, 1]
+([`test_gemm_cuda.cpp`][test-cuda], [`test_gemm_metal.cpp`][test-metal]).
+An element passes if its relative error (denominator clamped to ≥ 1) is
+below 1e-4 for FP32 and 1e-2 for fp16 / TF32, or its absolute error is
+below 1e-3 (FP32) or 1e-2 (fp16). CUDA FP64 uses 1e-10 / 1e-9.
+
+Shapes include squares from 17 to 512 and partial tiles in every
+dimension (17 × 33 × 65, 129 × 37 × 131, …). CUDA Level 8 also runs K = 544
+(twice around its stage ring) and an exact 84-block grid. Metal adds empty
+products, runs every tile variant, checks that off-tile shapes fall back
+to Level 1, and runs each GEMM twice into the same C to catch kernels that
+accumulate instead of overwrite.
+
+## Limitations
+
+- **One GPU of each kind.** RTX 5080 with CUDA 13.2 / 13.4, driver 615.71,
+  clock 2.83–2.90 GHz. M4 Max 40-core GPU, macOS 26.3.1. Other boards and
+  chips will differ.
+- **Metal rates move between runs**, by up to 3× on this laptop, most
+  likely from power limiting. Only rows from the same run compare.
+- **Metal has no counters here.** Occupancy, registers and cache hit rates
+  aren't exposed, so the Metal explanations are inferences from timing.
+- **fp16 levels aren't FP32 GEMMs.** They round inputs to a 10-bit
+  mantissa; compare them with each other and with the vendor fp16 rows.
+- **No autotuning.** Tiles come from one sweep per GPU
+  ([cuda.md][cuda-tiles], [metal.md][metal-tiles]) and favour large square
+  matrices. The raw device entry points of CUDA Levels 7–8 and Metal
+  Levels 2–5 need tile multiples.
+- **The CUDA FP64 microbenchmark reads low** (0.82 against 0.96 TFLOP/s for
+  the FP64 GEMMs); its loop compiles with padding between dependent FMAs.
+
+## Takeaways
+
+1. **Measure the roof first.** 59.7 / 124.4 TFLOP/s on the RTX and 14.9 on
+   the M4 make every later number a percentage of something real.
+2. **Register reuse first, everything else second.** It was the biggest
+   step on both GPUs. Moving loads into the scratchpad without it gained
+   nothing on NVIDIA.
+3. **Don't assume a technique transfers.** Threadgroup tiles helped Metal
+   where shared-memory tiles didn't help CUDA; staging matrix operands was
+   essential on CUDA and a loss on Metal below N = 8192. Measure each one.
+4. **Count loads per useful operation, then count conflicts.** 128-bit
+   reads doubled CUDA Level 4 by freeing registers; 16 bytes of padding
+   made Level 7 24% faster.
+5. **The last mile is overhead, not arithmetic.** CUDA Level 8 uses the
+   same MMA as Level 7 and gets 99% of cuBLAS by moving the copies to TMA
+   and a producer warp. Metal Level 3 gets 1.7× from the same ALUs by
+   spending fewer instructions on operands.
+
+**Next:** [part 5](lowp-gemm.md) multiplies in bf16, fp16, INT8 and FP8,
+on the RTX 5080 and on the CPUs, and measures what each format gains in
+speed and costs in accuracy.
+
+## Reproduce
+
+```bash
+git clone https://github.com/vdeviatkov/hpc-math-core && cd hpc-math-core
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build              # every CUDA or Metal level the machine supports
+
+# NVIDIA
+./build/benchmarks/cuda_peak        # peaks and bandwidth
+./build/benchmarks/bench_gemm_cuda  # every level, every size
+# The published run uses -DCMAKE_CUDA_ARCHITECTURES=120a; the fp16 path is the
+# same in a plain sm_120 build (the 'a' target matters only for part 5's FP8).
+ncu --clock-control none -k regex:kernel_vectorized --launch-skip 1 --launch-count 1 \
+    ./build/benchmarks/bench_gemm_cuda --benchmark_filter='CudaVectorized/f32/N=4096'
+
+# Apple
+./build/benchmarks/bench_gemm_metal --benchmark_repetitions=5 --benchmark_min_time=1s \
+    --benchmark_enable_random_interleaving=true --benchmark_report_aggregates_only=true
+```
+
+Kernels, in level order: [`src/cuda/gemm_kernels.cuh`][cu-kernels-main]
+(host side [`gemm.cu`][cu-gemm]) and [`src/metal/gemm.metal`][m-src-main]
+(host side [`gemm_metal.mm`][m-host]). Raw data, profiles and method:
+[experiments/cuda-machine][cuda-data] and [experiments/metal-m4][metal-data].
+
+<!-- CUDA code, pinned to the commit the article was measured with -->
+[cu-naive]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L335-L346
+[cu-blocked]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L361-L382
+[cu-reg-tile]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L457-L478
+[cu-tile-fma]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L413-L427
+[cu-fma-outer]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L402-L409
+[cu-double-buf]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L497-L520
+[cu-pipeline]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L193-L211
+[cu-vectorized]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L571-L631
+[cu-swizzle]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L555-L558
+[cu-wmma]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L741-L803
+[cu-ldmatrix]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L877-L930
+[cu-wmma-pipelined]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L995-L1052
+[cu-tma]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L1253-L1314
+[cu-launch-tma]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L1457-L1471
+[cu-wave]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm_kernels.cuh#L1448-L1451
+[cu-time]: https://github.com/vdeviatkov/hpc-math-core/blob/c0e9ac67e53a21632f342b3bcdb2dd319901c296/src/cuda/gemm.cu#L255-L271
+[cu-gemm]: https://github.com/vdeviatkov/hpc-math-core/blob/main/src/cuda/gemm.cu
+[cu-kernels-main]: https://github.com/vdeviatkov/hpc-math-core/blob/main/src/cuda/gemm_kernels.cuh
+[cuda-peak]: https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/experiments/cuda_peak.cu
+[bench-cuda]: https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/bench_gemm_cuda.cpp
+[test-cuda]: https://github.com/vdeviatkov/hpc-math-core/blob/main/tests/test_gemm_cuda.cpp
+[cuda-tiles]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/kernels/cuda.md
+[cuda-json]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/cuda-machine/bench_gemm_cuda.json
+[cuda-data]: https://github.com/vdeviatkov/hpc-math-core/tree/main/docs/experiments/cuda-machine
+[profile-l8]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/cuda-machine/profile_level8_N8192.csv
+[tuning-l8]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/lowp/tuning_level8.csv
+
+<!-- Metal code, pinned to the commit the article was written against -->
+[m-unroll]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal#L23-L25
+[m-load-tile]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal#L47-L58
+[m-simd-mma]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal#L70-L88
+[m-naive]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal#L104-L114
+[m-tiled]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal#L124-L145
+[m-reg-tile]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal#L162-L212
+[m-simd]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal#L231-L245
+[m-simd-tg]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal#L272-L303
+[m-fma-peak]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal#L326-L345
+[m-gpu-seconds]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm_metal.mm#L152-L159
+[m-effective]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm_metal.mm#L318-L323
+[m-src]: https://github.com/vdeviatkov/hpc-math-core/blob/35f381e51b449704bb5c9013095e931f7b397836/src/metal/gemm.metal
+[m-src-main]: https://github.com/vdeviatkov/hpc-math-core/blob/main/src/metal/gemm.metal
+[m-host]: https://github.com/vdeviatkov/hpc-math-core/blob/main/src/metal/gemm_metal.mm
+[m-hpp]: https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/metal.hpp
+[bench-metal]: https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/bench_gemm_metal.cpp
+[test-metal]: https://github.com/vdeviatkov/hpc-math-core/blob/main/tests/test_gemm_metal.cpp
+[metal-tiles]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/kernels/metal.md
+[metal-json]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/metal-m4/bench_gemm_metal.json
+[metal-data]: https://github.com/vdeviatkov/hpc-math-core/tree/main/docs/experiments/metal-m4
+[metal-unroll]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/metal-m4/README.md#unrolling
+[bench-metal-md]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/benchmarks.md#apple-m4-max-gpu--metal

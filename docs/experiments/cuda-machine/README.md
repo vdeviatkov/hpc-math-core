@@ -1,7 +1,7 @@
 # RTX 5080: measured limits and per-level profiles
 
 Raw data behind the article
-[*Matrix multiplication on an RTX 5080*](../../articles/cuda-gemm.md).
+[*Matrix multiplication on GPUs*](../../articles/gpu-gemm.md) (Part I, CUDA).
 NVIDIA GeForce RTX 5080 (sm_120, 84 SMs), driver 615.71.09, VBIOS
 98.03.3B.00.B4, Ubuntu 24.04, host idle. The GEMM run and the tile sweeps
 used CUDA 13.4; the peaks and profiles CUDA 13.2.

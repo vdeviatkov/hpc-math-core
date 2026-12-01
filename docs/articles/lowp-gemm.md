@@ -12,7 +12,7 @@ permalink: /articles/lowp-gemm.html
 [hpc-math-core](https://github.com/vdeviatkov/hpc-math-core). This part
 keeps the kernels of parts 1, 2 and 4 and changes only the number format.*
 
-> **Matrix multiplication, from SIMD to Tensor Cores** · 1. [SIMD on CPU cores](simd-gemm.md) · 2. [The SME2 matrix unit](sme2-gemm.md) · 3. [Cache-set conflicts](sme2-cache-associativity.md) · 4. [CUDA on an RTX 5080](cuda-gemm.md) · **5. Low-precision formats** (this article)
+> **Matrix multiplication, from SIMD to Tensor Cores** · 1. [SIMD on CPU cores](simd-gemm.md) · 2. [The SME2 matrix unit](sme2-gemm.md) · 3. [Cache-set conflicts](sme2-cache-associativity.md) · 4. [GPUs: CUDA and Metal](gpu-gemm.md) · **5. Low-precision formats** (this article)
 
 Parts 1–4 used FP32 matrices. Neural-network workloads also use 16-bit
 floats (fp16 and bf16), 8-bit integers (INT8) and 8-bit floats (FP8).
@@ -410,7 +410,7 @@ formats at N = 4,096 to 16,384
   }
   ```
 
-The second kernel is [part 4's Level 8](cuda-gemm.md), `kernel_tma`, with
+The second kernel is [part 4's Level 8](gpu-gemm.md), `kernel_tma`, with
 the same format structs. A producer warp loads each 128- or 256-row ×
 64-byte tile with one TMA instruction into hardware-swizzled shared memory,
 and four or eight consumer warps of 64 × 64 run only `ldmatrix` and
@@ -597,7 +597,7 @@ does not establish identical results for every output.
 ## Across the series
 
 Across [CPU SIMD](simd-gemm.md), [SME2](sme2-gemm.md) and
-[CUDA](cuda-gemm.md), the kernel structure remains consistent: keep a
+[CUDA and Metal](gpu-gemm.md), the kernel structure remains consistent: keep a
 block of C in accumulators, provide enough independent work to cover
 instruction latency, and reuse operands before loading them again.
 [Cache layout](sme2-cache-associativity.md) determines whether that reuse

@@ -9,7 +9,8 @@ size is a template parameter of the kernel, and every variant is compiled
 under its own name. This page gives the sweep behind the defaults. Code:
 [`gemm.metal`](../../src/metal/gemm.metal), host and level list
 [`metal.hpp`](../../src/gemm/metal.hpp). The CUDA counterpart:
-[cuda.md](cuda.md).
+[cuda.md](cuda.md). The reasoning behind each level is in the article,
+[*Matrix multiplication on GPUs*](../articles/gpu-gemm.md) (Part II).
 
 Two sizes are fixed by Metal, not chosen: `kVec = 4` (`float4` is the
 widest vector type, so tile edges that loads walk along are multiples of 4) and

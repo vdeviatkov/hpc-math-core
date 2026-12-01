@@ -51,7 +51,7 @@ A five-part series built on this code, on the
 | 1 | [SIMD on Apple M4 and AMD Zen 5](https://vdeviatkov.github.io/hpc-math-core/articles/simd-gemm.html) ([md](docs/articles/simd-gemm.md)) | 0.4 → 328 GFLOP/s FP32 on one Zen 5 core, 91% of peak |
 | 2 | [Apple M4's SME2 unit](https://vdeviatkov.github.io/hpc-math-core/articles/sme2-gemm.html) ([md](docs/articles/sme2-gemm.md)) | 475 → 1,645 GFLOP/s on one matrix unit, 91–100% of Apple Accelerate |
 | 3 | [A power-of-two stride and SME2 on M4](https://vdeviatkov.github.io/hpc-math-core/articles/sme2-cache-associativity.html) ([md](docs/articles/sme2-cache-associativity.md)) | L2 set conflicts cost two thirds of throughput; packing B fixes it |
-| 4 | [An RTX 5080](https://vdeviatkov.github.io/hpc-math-core/articles/cuda-gemm.html) ([md](docs/articles/cuda-gemm.md)) | Nine CUDA kernels, 3.7 → 120 TFLOP/s, matching NVIDIA cuBLAS |
+| 4 | [GPUs: CUDA on an RTX 5080, Metal on an M4 Max](https://vdeviatkov.github.io/hpc-math-core/articles/gpu-gemm.html) ([md](docs/articles/gpu-gemm.md)) | Nine CUDA kernels, 3.7 → 120 TFLOP/s, matching cuBLAS; six Metal kernels, 1.2 → 13.6 TFLOP/s, 95% of MPS |
 | 5 | [bf16, fp16, INT8 and FP8](https://vdeviatkov.github.io/hpc-math-core/articles/lowp-gemm.html) ([md](docs/articles/lowp-gemm.md)) | From 0.53× to 8.3× FP32 speed, with the accuracy each format costs |
 
 ## Optimisation ladder
