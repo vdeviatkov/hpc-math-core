@@ -121,21 +121,10 @@ memory and one untimed warm-up call first.
   ([`gpu_seconds`][m-gpu-seconds], [`bench_gemm_metal.cpp`][bench-metal]).
   The memory is unified, so there's no transfer to exclude.
 
-A laptop GPU needs more care than a desktop card. In my first Metal runs
-the same kernel came out up to 3× slower from one run to the next, so the
-Metal numbers here come from a fixed protocol ([`metal_session.py`][m-session]):
-AC power and High Power mode, a 60-second warm-up, then three sessions of
-ten randomly interleaved repetitions of every row, the FMA peak and MPS
-included, with the GPU clock, power and thermal pressure logged every
-200 ms. A row counts only if its three session medians agree within 5%;
-the worst agreed within 4.1%.
-
-The clock log explains the earlier swings. Under a sustained GEMM the GPU
-draws 55–70 W and briefly drops below its 1578 MHz top clock to stay
-within its power limit: it was at the top clock in 82% of busy samples and
-below 1500 MHz in 5%. Those dips add a few percent of noise to single
-repetitions (up to 4.9%) but don't move the medians
-([report][metal-report], [method][metal-clock]).
+The laptop's GPU rate depends on its power state, so the Metal numbers are
+taken in High Power mode on AC, after a warm-up, as the median of three
+sessions with the GPU clock logged; the sessions agree within 4.1%
+([script][m-session], [report][metal-report], [details][metal-clock]).
 
 ---
 
@@ -543,8 +532,7 @@ the peak.
 | ref | MPS, FP32 | 3.57 | 12.39 | 13.40 | 13.51 | 12.99 |
 | ref | MPS, fp16 inputs | 5.13 | 13.91 | 14.76 | 14.72 | 14.58 |
 
-TFLOP/s, the median of three sessions of ten interleaved repetitions,
-High Power mode, GPU clock logged ([report][metal-report],
+TFLOP/s, median of three sessions ([report][metal-report],
 [benchmarks.md][bench-metal-md]). Best FP32 kernel
 per column in bold. The tile sweep behind each default is in
 [metal.md][metal-tiles].
@@ -601,13 +589,8 @@ accumulate instead of overwrite.
 - **One GPU of each kind.** RTX 5080 with CUDA 13.2 / 13.4, driver 615.71,
   clock 2.83–2.90 GHz. M4 Max 40-core GPU, macOS 26.3.1. Other boards and
   chips will differ.
-- **The Metal numbers are for High Power mode on AC.** Earlier runs
-  without the protocol (no clock log, power mode not recorded) came out up
-  to 3× slower. Even in High Power mode the GPU dips below its top clock
-  under its power limit, so single repetitions vary by up to 4.9%; the
-  published medians agree within 4.1% across sessions. The session ran
-  with background CPU load (load average up to 12); the stability checks
-  passed regardless.
+- **The Metal numbers are for High Power mode on AC.** Other power
+  states give lower rates.
 - **No Metal profiles yet.** Xcode's GPU tools report occupancy, limiters
   and register use, but these runs only recorded timings, so the Metal
   explanations are inferences from timing and tile sweeps.
