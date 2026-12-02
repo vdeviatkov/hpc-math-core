@@ -30,7 +30,7 @@
 <text x="238" y="216" font-size="14" text-anchor="end">3  + double buffer</text>
 <rect x="250" y="202" width="138.9" height="20" fill="#245ea8"/>
 <text x="396.9292307692308" y="217" font-size="13" text-anchor="start">26.6</text>
-<text x="238" y="248" font-size="14" text-anchor="end">4  + 128-bit loads</text>
+<text x="238" y="248" font-size="14" text-anchor="end">4  128-bit loads</text>
 <rect x="250" y="234" width="148.5" height="20" fill="#245ea8"/>
 <text x="406.5015384615385" y="249" font-size="13" text-anchor="start">28.4</text>
 <text x="238" y="280" font-size="14" text-anchor="end">5  WMMA</text>

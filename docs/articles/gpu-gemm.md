@@ -135,9 +135,12 @@ sessions with the GPU clock logged; the sessions agree within 4.1%
 Code: [`kernel_naive`][cu-naive].
 
 ```
-i, j = this thread's row and column
+# one thread per element of C; 16 × 16 threads per block
+i = this thread's row,  j = this thread's column
+if i or j is outside C: return
 acc = 0
-for k in 0..K:  acc += A[i][k] * B[k][j]
+for k in 0 .. K-1:
+    acc += A[i][k] * B[k][j]          # 2 loads per FMA, both from global memory
 C[i][j] = acc
 ```
 
@@ -151,7 +154,20 @@ every FMA needs two loads, and the FMA pipe is busy 13% of the time.
 Code: [`kernel_blocked`][cu-blocked].
 
 Each block copies 16 × 16 tiles of A and B into shared memory and
-computes from there, cutting global loads 16×. It runs 9% *slower*. It
+computes from there, cutting global loads 16×:
+
+```
+# same threads as Level 0: one output each; (ty, tx) = position in the block
+for each k-tile of 16:
+    As[ty][tx] = A[i][k0 + tx]         # each thread copies one element of A
+    Bs[ty][tx] = B[k0 + ty][j]         # ... and one of B
+    __syncthreads()                    # tiles complete
+    for p in 0 .. 15:
+        acc += As[ty][p] * Bs[p][tx]   # still 2 loads per FMA, now from shared memory
+    __syncthreads()                    # done reading before the next copy
+```
+
+It runs 9% *slower*. It
 still issues two loads per FMA, now from shared memory, and adds two
 barriers per 16 FMAs. Level 0's loads were already L1 hits, so nothing
 was saved. Reuse has to happen in registers.
@@ -167,11 +183,24 @@ and B. Per k step a thread reads 8 values of A, 8 of B, and does all 64
 products:
 
 ```
-for k in 0..BK:
-    a[0..TM] = As[k][tm ..]            # TM loads
-    b[0..TN] = Bs[k][tn ..]            # TN loads
-    acc[m][n] += a[m] * b[n]           # TM × TN FMAs, all pairs
+# block: 128 × 128 tile of C, 256 threads
+# thread: the 8 × 8 sub-tile starting at row tm, column tn
+acc[8][8] = 0                                  # in registers
+for each k-tile of BK = 32:
+    copy A's 128 × 32 tile into As, transposed (As[k][m] = A[m][k])
+    copy B's 32 × 128 tile into Bs              # all threads share the copying
+    __syncthreads()
+    for k in 0 .. 31:
+        a[0..7] = As[k][tm .. tm+7]            # 8 shared loads
+        b[0..7] = Bs[k][tn .. tn+7]            # 8 shared loads
+        for m in 0..7, n in 0..7:
+            acc[m][n] += a[m] * b[n]           # 64 FMAs from 16 loads
+    __syncthreads()
+write acc to C
 ```
+
+Storing A transposed makes a thread's 8 values of A contiguous, like its 8
+values of B.
 
 This is the CPU articles' micro-kernel, written for one thread. Each
 shared-memory load now feeds four FMAs instead of half of one: **6.6×
@@ -195,27 +224,51 @@ Code: [`kernel_double_buf`][cu-double-buf], pipeline helper
 
 Two shared-memory buffers alternate: compute on tile k while tile k + 1
 is copied in with `cp.async`, which goes global → shared without passing
-through registers or stalling the thread. +9%. The same helper drives the
-later kernels:
+through registers or stalling the thread. +9%. The same helper drives
+Level 7 too:
 
 ```
-issue copies for tiles 0 .. STAGES-2
-for kt in 0..k_tiles:
-    wait until tile kt has landed; barrier
-    issue copy for tile kt + STAGES-1 (if any)
-    compute on buffer kt % STAGES
+# STAGES shared-memory buffers (2 here); copies are cp.async, so they run
+# in the background while the thread computes
+start copying k-tiles 0 .. STAGES-2 into buffers 0 .. STAGES-2
+for kt in 0 .. k_tiles-1:
+    wait for this thread's copies of tile kt
+    __syncthreads()           # now every thread's copies of tile kt have landed,
+                              # and no thread still reads the buffer refilled next
+    start copying tile kt + STAGES-1 into buffer (kt + STAGES-1) % STAGES
+    run Level 2's inner loop on buffer kt % STAGES
 ```
+
+With two buffers, the buffer refilled at step kt is the one computed on at
+step kt − 1; the barrier is what makes reusing it safe.
 
 ### Level 4: 128-bit loads — 29.8 TFLOP/s, 77% of cuBLAS
 
 Code: [`kernel_vectorized`][cu-vectorized], layout [`swizzle`][cu-swizzle].
 
-Tiles are now loaded with `float4`. Padding rows by one float would break
-16-byte alignment, so an XOR swizzle spreads rows across banks instead:
+This level goes back to Level 2's single buffer and changes how the tiles
+move: global loads, shared stores and shared reads are all 128-bit
+(`float4`). Padding rows by one float would break 16-byte alignment, so an
+XOR swizzle spreads rows across banks instead:
 
 ```cuda
-// W elements per vector, SLOTS vectors per row
+// W = 4 floats per vector, SLOTS = vectors per row (a power of two).
+// The vector slot is XORed with the row; the position inside it is kept,
+// so a float4 that starts a slot still starts one.
 int swizzle(int row, int col) { return ((col / W) ^ (row & (SLOTS - 1))) * W + col % W; }
+```
+
+```
+# Level 2's loop, with every tile access a float4
+for each k-tile:
+    A: float4 loads along k, scattered into As[k][swizzle(k, m)]  (still transposed)
+    B: float4 loads along n, stored whole into Bs[k][swizzle(k, n)]
+    __syncthreads()
+    for k in 0 .. BK-1:
+        a[0..7] = 2 float4 reads of As[k] at swizzle(k, tm), swizzle(k, tm + 4)
+        b[0..7] = 2 float4 reads of Bs[k] at swizzle(k, tn), swizzle(k, tn + 4)
+        64 FMAs, as in Level 2
+    __syncthreads()
 ```
 
 The real win is on the read side. A thread's A and B values now sit in
@@ -246,7 +299,22 @@ is much smaller.
 Code: [`kernel_wmma`][cu-wmma].
 
 Each warp owns one 16 × 16 output tile, converting FP32 to fp16 on the way
-into shared memory. It's slower than Levels 3 and 4. Profiled at 4 × 4
+into shared memory:
+
+```
+# warp: one 16 × 16 tile of C;  block: 2 × 8 warps = a 32 × 128 tile
+c = 0                                   # 16 × 16 fp32 accumulator fragment
+for each k-tile of 16:
+    copy A and B tiles into shared memory, converting fp32 → fp16
+    __syncthreads()
+    a = load_matrix_sync(As)            # 16 × 16 fp16 fragment
+    b = load_matrix_sync(Bs)
+    c = mma_sync(a, b, c)               # one 16 × 16 × 16 multiply per barrier pair
+    __syncthreads()
+store c to C
+```
+
+It's slower than Levels 3 and 4. Profiled at 4 × 4
 warps, the Tensor pipe is busy only 12% of the time and 88% of
 shared-load wavefronts are bank conflicts: `load_matrix_sync` reads 16
 rows with a 128-byte pitch, so every row starts in the same bank. One
@@ -278,6 +346,20 @@ is built on:
    [part 3](sme2-cache-associativity.md) in a different memory: there one
    extra cache line per row moved B's rows into different cache sets, here
    16 bytes move them into different banks.
+
+```
+# block: 128 × 128 tile of C;  warp: 64 × 32 tile = 4 × 2 fragments of 16 × 16
+# A and B are already fp16 in global memory
+c[4][2] = 0
+Level 3's pipeline over k-tiles of 32 (2 buffers, cp.async, rows padded by 8 halves):
+    for ks in 0, 16:                                  # two 16-deep steps per k-tile
+        b[fn] = load_matrix_sync(Bs[ks][wn + 16·fn])  for fn = 0, 1
+        for fm in 0 .. 3:
+            a = load_matrix_sync(As[wm + 16·fm][ks])
+            c[fm][0] = mma_sync(a, b[0], c[fm][0])    # each b fragment is reused
+            c[fm][1] = mma_sync(a, b[1], c[fm][1])    # by all four a fragments
+store c to C
+```
 
 Padding alone is worth +24% (Nsight kernel time, 32 × 64 warp tiles):
 
@@ -322,23 +404,30 @@ work off the warps:
 In pseudocode, the kernel is:
 
 ```
-setup: full[s], empty[s] barriers for each pipeline stage s
+# block: one 128 × BN tile of C (BN = 128 or 256), picked in a grouped order
+#        so neighbouring blocks share tiles of A and B in L2
+# one k-tile = 32 fp16 values of k (64 bytes) for every row of the tile
+# per stage s: full[s] completes when TMA has delivered the stage,
+#              empty[s] when every consumer warp has finished reading it
 
-producer warp, lane 0:
-    for kt in 0..k_tiles:
+producer warp (only lane 0 works):
+    for kt in 0 .. k_tiles-1:
         s = kt % STAGES
-        if kt >= STAGES: wait(empty[s])          # consumers done with this slot
-        expect(full[s], bytes_per_stage)
-        tma_load(A tile kt -> stage s, signals full[s])
-        tma_load(B tile kt -> stage s, signals full[s])
+        if kt >= STAGES:
+            wait(empty[s])                       # slot s's previous tile is consumed
+        expect(full[s], bytes of A tile + B tile)
+        tma_load(A[tile rows,    k-tile kt] -> stage s)   # one instruction per tile;
+        tma_load(Bt[tile columns, k-tile kt] -> stage s)  # both complete full[s]
 
-consumer warps:
-    acc[64x64 per warp] = 0
-    for kt in 0..k_tiles:
+each consumer warp (a 64 × 64 piece of C = 4 × 8 mma tiles of 16 × 8):
+    acc = 0
+    for kt in 0 .. k_tiles-1:
         s = kt % STAGES
         wait(full[s])
-        for each 32-wide k chunk: ldmatrix fragments, mma.sync into acc
-        lane 0: arrive(empty[s])
+        for each 16-value k step in the stage (two of them):
+            4 ldmatrix.x4 for A, 4 for Bt        # addresses XORed per lane (TMA swizzle)
+            32 mma.sync.m16n8k16 into acc        # 4 × 8 tiles
+        __syncwarp(); lane 0: arrive(empty[s])   # hand slot s back to the producer
     store acc to C
 ```
 
@@ -371,7 +460,7 @@ FP16** in the same run. Below 8192 cuBLAS stays ahead (87% at N = 1024,
 | 1 | shared-memory tiles | 3.3 | 3.4 | 3.4 | 100% | 40 | FMA 7% | 0% |
 | 2 | register tile | 14.9 | 24.3 | 24.9 | 33% | 128 | FMA 50% | 47% |
 | 3 | + double buffer | 17.9 | 26.6 | 27.2 | 32% | 128 | FMA 56% | 47% |
-| 4 | + 128-bit loads | 16.3 | 28.4 | **29.8** | 33% | 128 | FMA 54% | 40% |
+| 4 | register tile + 128-bit loads | 16.3 | 28.4 | **29.8** | 33% | 128 | FMA 54% | 40% |
 | 5 | WMMA (fp16) | 14.8 | 22.2 | 21.2 | 98% | 40 | Tensor 12% | 88% |
 | 6 | `mma.sync` (fp16) | 16.3 | 18.6 | 17.9 | 97% | 40 | Tensor 14% | 80% |
 | 7 | pipelined WMMA (fp16) | 63.3 | 104.7 | 107.9 | 32% | 118 | Tensor 86% | 1% |

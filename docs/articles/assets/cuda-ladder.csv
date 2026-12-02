@@ -3,7 +3,7 @@ label,value,group
 "1  shared-memory tiles",3.38,fma
 "2  register tile",24.31,fma
 "3  + double buffer",26.56,fma
-"4  + 128-bit loads",28.39,fma
+"4  128-bit loads",28.39,fma
 "5  WMMA",22.20,tensor
 "6  mma.sync",18.60,tensor
 "7  pipelined WMMA",104.67,tensor
