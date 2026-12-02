@@ -1,0 +1,2906 @@
+{
+ "MetalNaive:4096": {
+  "benchmark": "MetalNaive/f32/N=4096",
+  "gemm_ms": 1109.368085,
+  "other_process_overlap": 0.1307080453824305,
+  "alignment_ms": -0.25,
+  "alignment_scores": {
+   "at_0": 82.38314234053563,
+   "best": 82.56415563891649,
+   "best_ms": -0.25
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 20.169915351839222,
+    "median": 17.7062346505,
+    "samples": 20152
+   },
+   "GPU Read Bandwidth": {
+    "mean": 17.918370279923632,
+    "median": 16.4304572735,
+    "samples": 20152
+   },
+   "GPU Write Bandwidth": {
+    "mean": 2.2515450714146485,
+    "median": 1.236200332,
+    "samples": 20152
+   },
+   "MMU Limiter": {
+    "mean": 6.560143606916435,
+    "median": 5.9631738,
+    "samples": 20152
+   },
+   "MMU Utilization": {
+    "mean": 6.4851595149887356,
+    "median": 5.8709840804999995,
+    "samples": 20152
+   },
+   "Last Level Cache Limiter": {
+    "mean": 92.95741178117537,
+    "median": 100.0,
+    "samples": 20152
+   },
+   "Last Level Cache Utilization": {
+    "mean": 84.84603283729665,
+    "median": 100.0,
+    "samples": 20152
+   },
+   "Texture Read Limiter": {
+    "mean": 0.008305548004209587,
+    "median": 0.0,
+    "samples": 31357
+   },
+   "Texture Read Utilization": {
+    "mean": 0.00825338005303441,
+    "median": 0.0,
+    "samples": 31357
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 0.013166241142296775,
+    "median": 0.0,
+    "samples": 31357
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 0.0026041235146538255,
+    "median": 0.0,
+    "samples": 31357
+   },
+   "Texture Write Limiter": {
+    "mean": 0.02857269194852824,
+    "median": 0.0,
+    "samples": 31357
+   },
+   "Texture Write Utilization": {
+    "mean": 0.028561649372070032,
+    "median": 0.0,
+    "samples": 31357
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "VS Occupancy": {
+    "mean": 0.0008957557277456039,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "FS Occupancy": {
+    "mean": 0.27292107122339687,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "Kernel Occupancy": {
+    "mean": 98.70691474639884,
+    "median": 99.999847852,
+    "samples": 47485
+   },
+   "Total Occupancy": {
+    "mean": 98.98066390919787,
+    "median": 99.999866346,
+    "samples": 47485
+   },
+   "Occupancy Manager Target": {
+    "mean": 99.99935824142155,
+    "median": 100.0,
+    "samples": 47485
+   },
+   "L1 Eviction Rate": {
+    "mean": 0.0016323061469937876,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 0.3523253358865326,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 1.4646786780674739,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 98.80202338507377,
+    "median": 100.0,
+    "samples": 47485
+   },
+   "ALU Utilization": {
+    "mean": 19.219240146707254,
+    "median": 20.125317718,
+    "samples": 47485
+   },
+   "F32 Limiter": {
+    "mean": 14.461914672384438,
+    "median": 15.326918971,
+    "samples": 47485
+   },
+   "F32 Utilization": {
+    "mean": 7.687764072349542,
+    "median": 8.050743897,
+    "samples": 47485
+   },
+   "F16 Limiter": {
+    "mean": 0.02665769759930504,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "F16 Utilization": {
+    "mean": 0.023024522107191744,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 26.435023402516162,
+    "median": 27.661696196,
+    "samples": 47485
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 23.041039225142338,
+    "median": 24.14770645,
+    "samples": 47485
+   },
+   "Control Flow Limiter": {
+    "mean": 24.229100666925262,
+    "median": 25.260233761,
+    "samples": 47485
+   },
+   "Control Flow Utilization": {
+    "mean": 15.334343286284742,
+    "median": 16.078632112,
+    "samples": 47485
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 62.99071915518285,
+    "median": 65.913572399,
+    "samples": 47485
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 17.276678728133746,
+    "median": 18.11014859,
+    "samples": 47485
+   },
+   "Integer and Complex Limiter": {
+    "mean": 19.23096384980832,
+    "median": 20.042875687,
+    "samples": 47485
+   },
+   "Integer and Complex Utilization": {
+    "mean": 15.37330494711311,
+    "median": 16.100319787,
+    "samples": 47485
+   },
+   "L1 Cache Limiter": {
+    "mean": 11.515838887842834,
+    "median": 12.05811956,
+    "samples": 47485
+   },
+   "L1 Cache Utilization": {
+    "mean": 11.515838835732968,
+    "median": 12.05811956,
+    "samples": 47485
+   },
+   "L1 Total Residency": {
+    "mean": 99.19380144103249,
+    "median": 100.0,
+    "samples": 47485
+   },
+   "L1 Buffer Residency": {
+    "mean": 98.37375857650719,
+    "median": 99.979273592,
+    "samples": 47485
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.41353297455371174,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "L1 Register Residency": {
+    "mean": 0.1785484730605033,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 0.011597936232999895,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 11.09328246086181,
+    "median": 9.028978527,
+    "samples": 47485
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 95.02150231042133,
+    "median": 95.999871693,
+    "samples": 47485
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 0.0008599254984100243,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.26200422837378123,
+    "median": 0.0,
+    "samples": 47485
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 94.75863815653219,
+    "median": 95.999853938,
+    "samples": 47485
+   }
+  }
+ },
+ "MetalTiled:4096": {
+  "benchmark": "MetalTiled/f32/N=4096",
+  "gemm_ms": 874.272625,
+  "other_process_overlap": 0.0,
+  "alignment_ms": -0.25,
+  "alignment_scores": {
+   "at_0": 84.40413118530347,
+   "best": 85.93489391174423,
+   "best_ms": -0.25
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 35.559294141682216,
+    "median": 35.9922647475,
+    "samples": 16722
+   },
+   "GPU Read Bandwidth": {
+    "mean": 33.448860445874416,
+    "median": 33.804667334499996,
+    "samples": 16722
+   },
+   "GPU Write Bandwidth": {
+    "mean": 2.1104336953127616,
+    "median": 2.19648807,
+    "samples": 16722
+   },
+   "MMU Limiter": {
+    "mean": 11.722226795246023,
+    "median": 11.963889741,
+    "samples": 16722
+   },
+   "MMU Utilization": {
+    "mean": 11.703515107025595,
+    "median": 11.9472600545,
+    "samples": 16722
+   },
+   "Last Level Cache Limiter": {
+    "mean": 91.78276980690785,
+    "median": 95.3501219745,
+    "samples": 16722
+   },
+   "Last Level Cache Utilization": {
+    "mean": 91.77735568270722,
+    "median": 95.34961987450001,
+    "samples": 16722
+   },
+   "Texture Read Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 25973
+   },
+   "Texture Read Utilization": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 25973
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 25973
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 25973
+   },
+   "Texture Write Limiter": {
+    "mean": 4.1558352904939744e-07,
+    "median": 0.0,
+    "samples": 25973
+   },
+   "Texture Write Utilization": {
+    "mean": 4.1558352904939744e-07,
+    "median": 0.0,
+    "samples": 25973
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "VS Occupancy": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "FS Occupancy": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "Kernel Occupancy": {
+    "mean": 93.68893260155276,
+    "median": 94.132216242,
+    "samples": 38843
+   },
+   "Total Occupancy": {
+    "mean": 93.68893260155276,
+    "median": 94.132216242,
+    "samples": 38843
+   },
+   "Occupancy Manager Target": {
+    "mean": 99.98724910649752,
+    "median": 100.0,
+    "samples": 38843
+   },
+   "L1 Eviction Rate": {
+    "mean": 1.2190161645033855,
+    "median": 1.202199144,
+    "samples": 38843
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 99.22008852082375,
+    "median": 100.0,
+    "samples": 38843
+   },
+   "ALU Utilization": {
+    "mean": 27.356418459121358,
+    "median": 27.485548856,
+    "samples": 38843
+   },
+   "F32 Limiter": {
+    "mean": 31.428564843388305,
+    "median": 31.569245565,
+    "samples": 38843
+   },
+   "F32 Utilization": {
+    "mean": 14.946147055143527,
+    "median": 15.013844755,
+    "samples": 38843
+   },
+   "F16 Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "F16 Utilization": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 29.863143385472647,
+    "median": 30.009705028,
+    "samples": 38843
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 24.342483381551553,
+    "median": 24.45946513,
+    "samples": 38843
+   },
+   "Control Flow Limiter": {
+    "mean": 12.365358734947712,
+    "median": 12.424774169,
+    "samples": 38843
+   },
+   "Control Flow Utilization": {
+    "mean": 7.505919468111808,
+    "median": 7.536454834,
+    "samples": 38843
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 78.44547593634962,
+    "median": 78.817279804,
+    "samples": 38843
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 20.693351952526996,
+    "median": 20.791159259,
+    "samples": 38843
+   },
+   "Integer and Complex Limiter": {
+    "mean": 45.491252721217286,
+    "median": 45.697829805,
+    "samples": 38843
+   },
+   "Integer and Complex Utilization": {
+    "mean": 30.848412962585694,
+    "median": 30.990305185,
+    "samples": 38843
+   },
+   "L1 Cache Limiter": {
+    "mean": 10.835342442352367,
+    "median": 10.883017683,
+    "samples": 38843
+   },
+   "L1 Cache Utilization": {
+    "mean": 10.835338346557064,
+    "median": 10.883012502,
+    "samples": 38843
+   },
+   "L1 Total Residency": {
+    "mean": 90.67071666481952,
+    "median": 91.005790639,
+    "samples": 38843
+   },
+   "L1 Buffer Residency": {
+    "mean": 63.068811739970776,
+    "median": 63.103812156,
+    "samples": 38843
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "L1 Register Residency": {
+    "mean": 15.218578159169219,
+    "median": 15.490873288,
+    "samples": 38843
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 12.381322377655227,
+    "median": 12.497671755,
+    "samples": 38843
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 99.3442194173061,
+    "median": 99.957516538,
+    "samples": 38843
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 89.94137529747005,
+    "median": 90.366927592,
+    "samples": 38843
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 38843
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 89.94137529747005,
+    "median": 90.366927592,
+    "samples": 38843
+   }
+  }
+ },
+ "MetalRegTile:4096": {
+  "benchmark": "MetalRegTile/f32/N=4096",
+  "gemm_ms": 997.833915,
+  "other_process_overlap": 0.0012527956618912878,
+  "alignment_ms": -0.25,
+  "alignment_scores": {
+   "at_0": 22.06667892431732,
+   "best": 25.783197916596492,
+   "best_ms": -0.25
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 150.19461556986937,
+    "median": 158.206433291,
+    "samples": 18887
+   },
+   "GPU Read Bandwidth": {
+    "mean": 140.05027235849363,
+    "median": 147.545298066,
+    "samples": 18887
+   },
+   "GPU Write Bandwidth": {
+    "mean": 10.144343210880605,
+    "median": 10.443589694,
+    "samples": 18887
+   },
+   "MMU Limiter": {
+    "mean": 49.343675066417646,
+    "median": 52.70527116,
+    "samples": 18887
+   },
+   "MMU Utilization": {
+    "mean": 49.1631519153828,
+    "median": 52.514490687,
+    "samples": 18887
+   },
+   "Last Level Cache Limiter": {
+    "mean": 94.52339735810277,
+    "median": 100.0,
+    "samples": 18887
+   },
+   "Last Level Cache Utilization": {
+    "mean": 94.5012235608339,
+    "median": 100.0,
+    "samples": 18887
+   },
+   "Texture Read Limiter": {
+    "mean": 6.453145023338825e-05,
+    "median": 0.0,
+    "samples": 29136
+   },
+   "Texture Read Utilization": {
+    "mean": 5.02163240321252e-05,
+    "median": 0.0,
+    "samples": 29136
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 9.896105429708952e-05,
+    "median": 0.0,
+    "samples": 29136
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 1.548325518259198e-05,
+    "median": 0.0,
+    "samples": 29136
+   },
+   "Texture Write Limiter": {
+    "mean": 7.130437383305875e-05,
+    "median": 0.0,
+    "samples": 29136
+   },
+   "Texture Write Utilization": {
+    "mean": 7.128635334294344e-05,
+    "median": 0.0,
+    "samples": 29136
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "VS Occupancy": {
+    "mean": 4.047692849194995e-07,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "FS Occupancy": {
+    "mean": 0.006776166337852261,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "Kernel Occupancy": {
+    "mean": 26.88268793113248,
+    "median": 27.589175633,
+    "samples": 44037
+   },
+   "Total Occupancy": {
+    "mean": 26.889464502239868,
+    "median": 27.589207575,
+    "samples": 44037
+   },
+   "Occupancy Manager Target": {
+    "mean": 30.751570155780414,
+    "median": 27.597348294,
+    "samples": 44037
+   },
+   "L1 Eviction Rate": {
+    "mean": 25.497048710441128,
+    "median": 25.217815741,
+    "samples": 44037
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 0.03813915387233463,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 89.36040282353636,
+    "median": 100.0,
+    "samples": 44037
+   },
+   "ALU Utilization": {
+    "mean": 26.60136057491416,
+    "median": 26.997736143,
+    "samples": 44037
+   },
+   "F32 Limiter": {
+    "mean": 87.30324850315155,
+    "median": 88.948808978,
+    "samples": 44037
+   },
+   "F32 Utilization": {
+    "mean": 46.78110647314326,
+    "median": 47.479987026,
+    "samples": 44037
+   },
+   "F16 Limiter": {
+    "mean": 0.00021872982176351704,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "F16 Utilization": {
+    "mean": 0.00020925545130231395,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 4.363152320726231,
+    "median": 4.431505803,
+    "samples": 44037
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 3.766151186310058,
+    "median": 3.820012983,
+    "samples": 44037
+   },
+   "Control Flow Limiter": {
+    "mean": 2.854990444496787,
+    "median": 2.90302291,
+    "samples": 44037
+   },
+   "Control Flow Utilization": {
+    "mean": 1.829929273259804,
+    "median": 1.857391145,
+    "samples": 44037
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 75.15001929709163,
+    "median": 76.930485219,
+    "samples": 44037
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 15.175165012931057,
+    "median": 15.401410484,
+    "samples": 44037
+   },
+   "Integer and Complex Limiter": {
+    "mean": 6.323493513913912,
+    "median": 6.417751808,
+    "samples": 44037
+   },
+   "Integer and Complex Utilization": {
+    "mean": 5.31050846932802,
+    "median": 5.38885323,
+    "samples": 44037
+   },
+   "L1 Cache Limiter": {
+    "mean": 8.470376877319959,
+    "median": 8.697577093,
+    "samples": 44037
+   },
+   "L1 Cache Utilization": {
+    "mean": 8.470056533837456,
+    "median": 8.697364197,
+    "samples": 44037
+   },
+   "L1 Total Residency": {
+    "mean": 83.43900687985665,
+    "median": 83.854500646,
+    "samples": 44037
+   },
+   "L1 Buffer Residency": {
+    "mean": 25.375209538673456,
+    "median": 23.619879134,
+    "samples": 44037
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.0003703508137021141,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "L1 Register Residency": {
+    "mean": 25.405897800001387,
+    "median": 26.524728805,
+    "samples": 44037
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 32.65711022828844,
+    "median": 33.523107414,
+    "samples": 44037
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 98.31765248566846,
+    "median": 99.789511397,
+    "samples": 44037
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 25.813885922130027,
+    "median": 26.485639272,
+    "samples": 44037
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 3.8857849081454233e-07,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.0065051196843563365,
+    "median": 0.0,
+    "samples": 44037
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 25.807380413866838,
+    "median": 26.485608607,
+    "samples": 44037
+   }
+  }
+ },
+ "MetalSimd:4096": {
+  "benchmark": "MetalSimd/f32/N=4096",
+  "gemm_ms": 872.993457,
+  "other_process_overlap": 0.0010630572228905032,
+  "alignment_ms": -0.25,
+  "alignment_scores": {
+   "at_0": 21.20627526993056,
+   "best": 24.670126755928642,
+   "best_ms": -0.25
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 232.67387607608867,
+    "median": 244.613128836,
+    "samples": 16747
+   },
+   "GPU Read Bandwidth": {
+    "mean": 226.15904754354244,
+    "median": 237.244597027,
+    "samples": 16747
+   },
+   "GPU Write Bandwidth": {
+    "mean": 6.514828532044724,
+    "median": 6.812572994,
+    "samples": 16747
+   },
+   "MMU Limiter": {
+    "mean": 76.88555982045703,
+    "median": 81.552879133,
+    "samples": 16747
+   },
+   "MMU Utilization": {
+    "mean": 76.54366030759688,
+    "median": 81.188608998,
+    "samples": 16747
+   },
+   "Last Level Cache Limiter": {
+    "mean": 97.4764295633341,
+    "median": 100.0,
+    "samples": 16747
+   },
+   "Last Level Cache Utilization": {
+    "mean": 97.42062242782701,
+    "median": 100.0,
+    "samples": 16747
+   },
+   "Texture Read Limiter": {
+    "mean": 3.900896264356072e-05,
+    "median": 0.0,
+    "samples": 24467
+   },
+   "Texture Read Utilization": {
+    "mean": 3.1778685208648386e-05,
+    "median": 0.0,
+    "samples": 24467
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 6.0861727347038866e-05,
+    "median": 0.0,
+    "samples": 24467
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 9.799870723832099e-06,
+    "median": 0.0,
+    "samples": 24467
+   },
+   "Texture Write Limiter": {
+    "mean": 5.270033064944619e-05,
+    "median": 0.0,
+    "samples": 24467
+   },
+   "Texture Write Utilization": {
+    "mean": 5.268753942044386e-05,
+    "median": 0.0,
+    "samples": 24467
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "VS Occupancy": {
+    "mean": 1.530584069005641e-07,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "FS Occupancy": {
+    "mean": 0.003702046271494701,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "Kernel Occupancy": {
+    "mean": 26.276620474514253,
+    "median": 27.08363195,
+    "samples": 39533
+   },
+   "Total Occupancy": {
+    "mean": 26.28032267384479,
+    "median": 27.083632041,
+    "samples": 39533
+   },
+   "Occupancy Manager Target": {
+    "mean": 30.251552395822277,
+    "median": 27.083906324,
+    "samples": 39533
+   },
+   "L1 Eviction Rate": {
+    "mean": 0.0034126001849088105,
+    "median": 0.00244014,
+    "samples": 39533
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 0.10927739911395543,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 77.5378112158845,
+    "median": 100.0,
+    "samples": 39533
+   },
+   "ALU Utilization": {
+    "mean": 48.62446487222735,
+    "median": 49.578710495,
+    "samples": 39533
+   },
+   "F32 Limiter": {
+    "mean": 96.5608404503003,
+    "median": 98.539186735,
+    "samples": 39533
+   },
+   "F32 Utilization": {
+    "mean": 80.52126264746457,
+    "median": 82.103563695,
+    "samples": 39533
+   },
+   "F16 Limiter": {
+    "mean": 0.00012186925528039866,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "F16 Utilization": {
+    "mean": 0.00011640894503326336,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 2.636500934668075,
+    "median": 2.689752596,
+    "samples": 39533
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 2.2323509470283307,
+    "median": 2.272255306,
+    "samples": 39533
+   },
+   "Control Flow Limiter": {
+    "mean": 1.3028014805310246,
+    "median": 1.337306494,
+    "samples": 39533
+   },
+   "Control Flow Utilization": {
+    "mean": 0.6333704546544153,
+    "median": 0.645243146,
+    "samples": 39533
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 93.90937969009468,
+    "median": 96.320523584,
+    "samples": 39533
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 25.102122579831228,
+    "median": 25.594585505,
+    "samples": 39533
+   },
+   "Integer and Complex Limiter": {
+    "mean": 36.1295680074199,
+    "median": 36.860244648,
+    "samples": 39533
+   },
+   "Integer and Complex Utilization": {
+    "mean": 28.99039948154681,
+    "median": 29.556132334,
+    "samples": 39533
+   },
+   "L1 Cache Limiter": {
+    "mean": 10.38143109877176,
+    "median": 10.582575769,
+    "samples": 39533
+   },
+   "L1 Cache Utilization": {
+    "mean": 10.381370701819163,
+    "median": 10.582575769,
+    "samples": 39533
+   },
+   "L1 Total Residency": {
+    "mean": 97.13594844337,
+    "median": 98.87670329,
+    "samples": 39533
+   },
+   "L1 Buffer Residency": {
+    "mean": 90.61525349202535,
+    "median": 93.457505982,
+    "samples": 39533
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.00020619827286064805,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "L1 Register Residency": {
+    "mean": 6.456548205038196,
+    "median": 5.287878267,
+    "samples": 39533
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 0.00018420324445400047,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 40.42792065566734,
+    "median": 41.292324857,
+    "samples": 39533
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 25.22910976687522,
+    "median": 26.00028676,
+    "samples": 39533
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 1.4693605342372195e-07,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.003553964420737106,
+    "median": 0.0,
+    "samples": 39533
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 25.22555565551777,
+    "median": 26.000286672,
+    "samples": 39533
+   }
+  }
+ },
+ "MetalSimdTg:4096": {
+  "benchmark": "MetalSimdTg/f32/N=4096",
+  "gemm_ms": 863.31525,
+  "other_process_overlap": 0.05138050903189768,
+  "alignment_ms": -0.25,
+  "alignment_scores": {
+   "at_0": 20.394635390077525,
+   "best": 20.82300386037364,
+   "best_ms": -0.25
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 213.99113300967076,
+    "median": 218.793153762,
+    "samples": 15597
+   },
+   "GPU Read Bandwidth": {
+    "mean": 207.10656500339238,
+    "median": 211.945935018,
+    "samples": 15597
+   },
+   "GPU Write Bandwidth": {
+    "mean": 6.884568005768033,
+    "median": 5.101088656,
+    "samples": 15597
+   },
+   "MMU Limiter": {
+    "mean": 71.26657895592633,
+    "median": 73.162533257,
+    "samples": 15597
+   },
+   "MMU Utilization": {
+    "mean": 70.73384668158344,
+    "median": 72.612390698,
+    "samples": 15597
+   },
+   "Last Level Cache Limiter": {
+    "mean": 97.92579901498513,
+    "median": 100.0,
+    "samples": 15597
+   },
+   "Last Level Cache Utilization": {
+    "mean": 97.87939772385734,
+    "median": 100.0,
+    "samples": 15597
+   },
+   "Texture Read Limiter": {
+    "mean": 0.02047716492692545,
+    "median": 0.0,
+    "samples": 24345
+   },
+   "Texture Read Utilization": {
+    "mean": 0.0359218259159581,
+    "median": 0.0,
+    "samples": 24345
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 0.03461526819322243,
+    "median": 0.0,
+    "samples": 24345
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 0.004090002929061409,
+    "median": 0.0,
+    "samples": 24345
+   },
+   "Texture Write Limiter": {
+    "mean": 0.04672257701232286,
+    "median": 0.0,
+    "samples": 24345
+   },
+   "Texture Write Utilization": {
+    "mean": 0.0467215469509961,
+    "median": 0.0,
+    "samples": 24345
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "VS Occupancy": {
+    "mean": 4.5232420850672863e-05,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "FS Occupancy": {
+    "mean": 0.8901184262212614,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "Kernel Occupancy": {
+    "mean": 26.08759775652424,
+    "median": 27.142503878,
+    "samples": 37006
+   },
+   "Total Occupancy": {
+    "mean": 26.9777614151817,
+    "median": 27.143179575,
+    "samples": 37006
+   },
+   "Occupancy Manager Target": {
+    "mean": 31.88224824783597,
+    "median": 27.1445169765,
+    "samples": 37006
+   },
+   "L1 Eviction Rate": {
+    "mean": 0.031335754384694374,
+    "median": 0.007335411,
+    "samples": 37006
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 5.047504904610063e-05,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 3.1206883103074907,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 89.7265459500943,
+    "median": 100.0,
+    "samples": 37006
+   },
+   "ALU Utilization": {
+    "mean": 42.88377185308526,
+    "median": 43.9932291735,
+    "samples": 37006
+   },
+   "F32 Limiter": {
+    "mean": 85.56197160650522,
+    "median": 88.26723368399999,
+    "samples": 37006
+   },
+   "F32 Utilization": {
+    "mean": 74.72982225825336,
+    "median": 77.02851334600001,
+    "samples": 37006
+   },
+   "F16 Limiter": {
+    "mean": 0.1163568273020321,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "F16 Utilization": {
+    "mean": 0.10457897484883533,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 7.937163365693617,
+    "median": 7.880359241,
+    "samples": 37006
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 7.2736170154139606,
+    "median": 7.261846086,
+    "samples": 37006
+   },
+   "Control Flow Limiter": {
+    "mean": 4.035937424837297,
+    "median": 4.1285106344999996,
+    "samples": 37006
+   },
+   "Control Flow Utilization": {
+    "mean": 2.914248505051127,
+    "median": 3.0127374834999996,
+    "samples": 37006
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 60.91022988029252,
+    "median": 62.477750469,
+    "samples": 37006
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 23.059230154037238,
+    "median": 23.656832134,
+    "samples": 37006
+   },
+   "Integer and Complex Limiter": {
+    "mean": 8.304093076801356,
+    "median": 8.140431272,
+    "samples": 37006
+   },
+   "Integer and Complex Utilization": {
+    "mean": 7.319050914796061,
+    "median": 7.2807241895,
+    "samples": 37006
+   },
+   "L1 Cache Limiter": {
+    "mean": 10.00538102236467,
+    "median": 10.298911072500001,
+    "samples": 37006
+   },
+   "L1 Cache Utilization": {
+    "mean": 10.005372349682483,
+    "median": 10.298911072500001,
+    "samples": 37006
+   },
+   "L1 Total Residency": {
+    "mean": 95.30249147382638,
+    "median": 97.56002717,
+    "samples": 37006
+   },
+   "L1 Buffer Residency": {
+    "mean": 52.7333815342652,
+    "median": 53.594822883,
+    "samples": 37006
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.13569678079176348,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "L1 Register Residency": {
+    "mean": 10.751541422187511,
+    "median": 10.7827456835,
+    "samples": 37006
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 31.634934496723613,
+    "median": 32.932726522,
+    "samples": 37006
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 95.60610122351827,
+    "median": 98.9284957275,
+    "samples": 37006
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 25.898650958558665,
+    "median": 26.057452392,
+    "samples": 37006
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 4.342312392584986e-05,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.854513689171729,
+    "median": 0.0,
+    "samples": 37006
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 25.044093846248796,
+    "median": 26.056803723,
+    "samples": 37006
+   }
+  }
+ },
+ "MetalSimdTgF16:4096": {
+  "benchmark": "MetalSimdTgF16/f32/N=4096",
+  "gemm_ms": 871.502371,
+  "other_process_overlap": 0.0016130661794837504,
+  "alignment_ms": 0.0,
+  "alignment_scores": {
+   "at_0": 20.819380919482523,
+   "best": 20.819380919482523,
+   "best_ms": 0.0
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 113.49344964797224,
+    "median": 119.906057086,
+    "samples": 16067
+   },
+   "GPU Read Bandwidth": {
+    "mean": 106.66066671298786,
+    "median": 113.208293914,
+    "samples": 16067
+   },
+   "GPU Write Bandwidth": {
+    "mean": 6.832782934483475,
+    "median": 6.830246175,
+    "samples": 16067
+   },
+   "MMU Limiter": {
+    "mean": 37.14443382215591,
+    "median": 39.885629197,
+    "samples": 16067
+   },
+   "MMU Utilization": {
+    "mean": 37.048762948274785,
+    "median": 39.798504625,
+    "samples": 16067
+   },
+   "Last Level Cache Limiter": {
+    "mean": 94.49872098288138,
+    "median": 100.0,
+    "samples": 16067
+   },
+   "Last Level Cache Utilization": {
+    "mean": 94.45405739101737,
+    "median": 100.0,
+    "samples": 16067
+   },
+   "Texture Read Limiter": {
+    "mean": 0.0002940646404309201,
+    "median": 0.0,
+    "samples": 24877
+   },
+   "Texture Read Utilization": {
+    "mean": 0.000311760088917474,
+    "median": 0.0,
+    "samples": 24877
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 0.000493620385054468,
+    "median": 0.0,
+    "samples": 24877
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 0.00010875059802226956,
+    "median": 0.0,
+    "samples": 24877
+   },
+   "Texture Write Limiter": {
+    "mean": 0.0011241328852353578,
+    "median": 0.0,
+    "samples": 24877
+   },
+   "Texture Write Utilization": {
+    "mean": 0.0011241248461631226,
+    "median": 0.0,
+    "samples": 24877
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "VS Occupancy": {
+    "mean": 3.773183572148352e-07,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "FS Occupancy": {
+    "mean": 0.006528396793963674,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "Kernel Occupancy": {
+    "mean": 26.377826399689802,
+    "median": 27.12001456,
+    "samples": 40687
+   },
+   "Total Occupancy": {
+    "mean": 26.38435517380291,
+    "median": 27.120052377,
+    "samples": 40687
+   },
+   "Occupancy Manager Target": {
+    "mean": 31.415725269176665,
+    "median": 27.122679457,
+    "samples": 40687
+   },
+   "L1 Eviction Rate": {
+    "mean": 0.07130316264221988,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 2.402822768943397e-07,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 0.1306892398474697,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 83.97042985560117,
+    "median": 100.0,
+    "samples": 40687
+   },
+   "ALU Utilization": {
+    "mean": 48.247425962606165,
+    "median": 49.176447006,
+    "samples": 40687
+   },
+   "F32 Limiter": {
+    "mean": 92.37926511800372,
+    "median": 94.21382151,
+    "samples": 40687
+   },
+   "F32 Utilization": {
+    "mean": 84.5450261057757,
+    "median": 86.172682382,
+    "samples": 40687
+   },
+   "F16 Limiter": {
+    "mean": 0.0002585068327721385,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "F16 Utilization": {
+    "mean": 0.00022877330016958736,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 8.657005844364539,
+    "median": 8.827281967,
+    "samples": 40687
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 7.9571412590199575,
+    "median": 8.108479271,
+    "samples": 40687
+   },
+   "Control Flow Limiter": {
+    "mean": 4.611737368568437,
+    "median": 4.702493807,
+    "samples": 40687
+   },
+   "Control Flow Utilization": {
+    "mean": 3.305412652731266,
+    "median": 3.368836306,
+    "samples": 40687
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 73.19668859313376,
+    "median": 75.078248992,
+    "samples": 40687
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 26.026010806767275,
+    "median": 26.527264629,
+    "samples": 40687
+   },
+   "Integer and Complex Limiter": {
+    "mean": 8.867297389728341,
+    "median": 9.016157372,
+    "samples": 40687
+   },
+   "Integer and Complex Utilization": {
+    "mean": 7.984911573731953,
+    "median": 8.125324913,
+    "samples": 40687
+   },
+   "L1 Cache Limiter": {
+    "mean": 7.5732052754221995,
+    "median": 7.706698922,
+    "samples": 40687
+   },
+   "L1 Cache Utilization": {
+    "mean": 7.573065199094453,
+    "median": 7.706676635,
+    "samples": 40687
+   },
+   "L1 Total Residency": {
+    "mean": 98.98816412077059,
+    "median": 99.816018804,
+    "samples": 40687
+   },
+   "L1 Buffer Residency": {
+    "mean": 76.55978750985717,
+    "median": 79.791676448,
+    "samples": 40687
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.0007147006937596775,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "L1 Register Residency": {
+    "mean": 4.287331332351734,
+    "median": 1.334010499,
+    "samples": 40687
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 18.109965885141765,
+    "median": 18.496379852,
+    "samples": 40687
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 69.44835816510653,
+    "median": 70.057656646,
+    "samples": 40687
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 25.328980966836337,
+    "median": 26.035250282,
+    "samples": 40687
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 3.6222560031459683e-07,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.006267260922235603,
+    "median": 0.0,
+    "samples": 40687
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 25.32271334368796,
+    "median": 26.035213978,
+    "samples": 40687
+   }
+  }
+ },
+ "MetalVariant/gemm_reg_tile_64x64_4x4:4096": {
+  "benchmark": "MetalVariant/gemm_reg_tile_64x64_4x4/f32/N=4096",
+  "gemm_ms": 1010.037833,
+  "other_process_overlap": 0.0019365195402536966,
+  "alignment_ms": 536.25,
+  "alignment_scores": {
+   "at_0": -0.18616169370121938,
+   "best": 31.016722514827837,
+   "best_ms": 536.25
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 218.8936442788572,
+    "median": 230.4255185125,
+    "samples": 18132
+   },
+   "GPU Read Bandwidth": {
+    "mean": 206.61511085417857,
+    "median": 217.3980328505,
+    "samples": 18132
+   },
+   "GPU Write Bandwidth": {
+    "mean": 12.27853342418288,
+    "median": 12.8501021105,
+    "samples": 18132
+   },
+   "MMU Limiter": {
+    "mean": 71.5456967536559,
+    "median": 76.828988215,
+    "samples": 18132
+   },
+   "MMU Utilization": {
+    "mean": 71.21677839065956,
+    "median": 76.478262609,
+    "samples": 18132
+   },
+   "Last Level Cache Limiter": {
+    "mean": 94.13581592429209,
+    "median": 100.0,
+    "samples": 18132
+   },
+   "Last Level Cache Utilization": {
+    "mean": 94.09610340981635,
+    "median": 100.0,
+    "samples": 18132
+   },
+   "Texture Read Limiter": {
+    "mean": 0.00011793109590213631,
+    "median": 0.0,
+    "samples": 28039
+   },
+   "Texture Read Utilization": {
+    "mean": 0.00013378528895467028,
+    "median": 0.0,
+    "samples": 28039
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 0.00027110393113163807,
+    "median": 0.0,
+    "samples": 28039
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 3.8019443953065373e-05,
+    "median": 0.0,
+    "samples": 28039
+   },
+   "Texture Write Limiter": {
+    "mean": 0.00017147947312671634,
+    "median": 0.0,
+    "samples": 28039
+   },
+   "Texture Write Utilization": {
+    "mean": 0.0001713375241271087,
+    "median": 0.0,
+    "samples": 28039
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "VS Occupancy": {
+    "mean": 3.064610202554041e-07,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "FS Occupancy": {
+    "mean": 0.007225585223898202,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "Kernel Occupancy": {
+    "mean": 31.237778062658062,
+    "median": 31.578094612,
+    "samples": 44087
+   },
+   "Total Occupancy": {
+    "mean": 31.245003954344,
+    "median": 31.578977892,
+    "samples": 44087
+   },
+   "Occupancy Manager Target": {
+    "mean": 34.00779854063046,
+    "median": 31.65873887,
+    "samples": 44087
+   },
+   "L1 Eviction Rate": {
+    "mean": 12.777579662179805,
+    "median": 12.956593456,
+    "samples": 44087
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 0.18724461947549165,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 89.79812369337095,
+    "median": 100.0,
+    "samples": 44087
+   },
+   "ALU Utilization": {
+    "mean": 22.967748332640166,
+    "median": 23.15495889,
+    "samples": 44087
+   },
+   "F32 Limiter": {
+    "mean": 70.3555547250957,
+    "median": 70.946152497,
+    "samples": 44087
+   },
+   "F32 Utilization": {
+    "mean": 41.81905064566228,
+    "median": 42.161113489,
+    "samples": 44087
+   },
+   "F16 Limiter": {
+    "mean": 0.00029352390822691497,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "F16 Utilization": {
+    "mean": 0.0001767936611699594,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 2.7733271475671057,
+    "median": 2.796421907,
+    "samples": 44087
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 2.309273645881167,
+    "median": 2.327287801,
+    "samples": 44087
+   },
+   "Control Flow Limiter": {
+    "mean": 1.6710837114401296,
+    "median": 1.687253719,
+    "samples": 44087
+   },
+   "Control Flow Utilization": {
+    "mean": 0.8211416530294418,
+    "median": 0.827800275,
+    "samples": 44087
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 68.2699473138688,
+    "median": 69.225629471,
+    "samples": 44087
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 13.282546706859709,
+    "median": 13.390673206,
+    "samples": 44087
+   },
+   "Integer and Complex Limiter": {
+    "mean": 5.020285047155079,
+    "median": 5.054014938,
+    "samples": 44087
+   },
+   "Integer and Complex Utilization": {
+    "mean": 3.613991159652392,
+    "median": 3.643035053,
+    "samples": 44087
+   },
+   "L1 Cache Limiter": {
+    "mean": 7.635728546330461,
+    "median": 7.738015275,
+    "samples": 44087
+   },
+   "L1 Cache Utilization": {
+    "mean": 7.635578445124821,
+    "median": 7.737921796,
+    "samples": 44087
+   },
+   "L1 Total Residency": {
+    "mean": 87.95352715407928,
+    "median": 88.348121995,
+    "samples": 44087
+   },
+   "L1 Buffer Residency": {
+    "mean": 31.614246352453286,
+    "median": 30.248545327,
+    "samples": 44087
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.002527587107786876,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "L1 Register Residency": {
+    "mean": 28.95848452524971,
+    "median": 29.824802798,
+    "samples": 44087
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 27.376479075123505,
+    "median": 27.898678211,
+    "samples": 44087
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 99.15927839393913,
+    "median": 99.286847429,
+    "samples": 44087
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 29.995203796150882,
+    "median": 30.315818776,
+    "samples": 44087
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 2.942025767232971e-07,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.0069365618148433785,
+    "median": 0.0,
+    "samples": 44087
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 29.98826694013251,
+    "median": 30.314970828,
+    "samples": 44087
+   }
+  }
+ },
+ "MetalVariant/gemm_reg_tile_128x64_8x8:4096": {
+  "benchmark": "MetalVariant/gemm_reg_tile_128x64_8x8/f32/N=4096",
+  "gemm_ms": 1035.782829,
+  "other_process_overlap": 0.0003451099883023838,
+  "alignment_ms": 893.75,
+  "alignment_scores": {
+   "at_0": -0.3637063542640746,
+   "best": 20.549529365867567,
+   "best_ms": 893.75
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 115.01384110924909,
+    "median": 121.6193175225,
+    "samples": 20050
+   },
+   "GPU Read Bandwidth": {
+    "mean": 105.1885437367201,
+    "median": 112.4519513925,
+    "samples": 20050
+   },
+   "GPU Write Bandwidth": {
+    "mean": 9.825297372025336,
+    "median": 7.690364156,
+    "samples": 20050
+   },
+   "MMU Limiter": {
+    "mean": 37.88249188218903,
+    "median": 40.429600898000004,
+    "samples": 20050
+   },
+   "MMU Utilization": {
+    "mean": 37.813797414049425,
+    "median": 40.367008793,
+    "samples": 20050
+   },
+   "Last Level Cache Limiter": {
+    "mean": 93.20565362978515,
+    "median": 100.0,
+    "samples": 20050
+   },
+   "Last Level Cache Utilization": {
+    "mean": 93.15480490926349,
+    "median": 100.0,
+    "samples": 20050
+   },
+   "Texture Read Limiter": {
+    "mean": 5.549285945595855e-06,
+    "median": 0.0,
+    "samples": 30880
+   },
+   "Texture Read Utilization": {
+    "mean": 4.644424967616581e-06,
+    "median": 0.0,
+    "samples": 30880
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 8.777759002590674e-06,
+    "median": 0.0,
+    "samples": 30880
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 1.4926976036269429e-06,
+    "median": 0.0,
+    "samples": 30880
+   },
+   "Texture Write Limiter": {
+    "mean": 6.820054889896373e-06,
+    "median": 0.0,
+    "samples": 30880
+   },
+   "Texture Write Utilization": {
+    "mean": 6.820054889896373e-06,
+    "median": 0.0,
+    "samples": 30880
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "VS Occupancy": {
+    "mean": 3.428057153499152e-07,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "FS Occupancy": {
+    "mean": 0.0027290199879981786,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "Kernel Occupancy": {
+    "mean": 21.09355167360634,
+    "median": 22.098722078,
+    "samples": 48326
+   },
+   "Total Occupancy": {
+    "mean": 21.096281036400157,
+    "median": 22.098747768000003,
+    "samples": 48326
+   },
+   "Occupancy Manager Target": {
+    "mean": 28.04252418111774,
+    "median": 23.400692424,
+    "samples": 48326
+   },
+   "L1 Eviction Rate": {
+    "mean": 71.22052787764058,
+    "median": 72.893076757,
+    "samples": 48326
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 0.002770489995033729,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 85.32829287280495,
+    "median": 100.0,
+    "samples": 48326
+   },
+   "ALU Utilization": {
+    "mean": 22.285303808744505,
+    "median": 22.9686425755,
+    "samples": 48326
+   },
+   "F32 Limiter": {
+    "mean": 69.11249365332492,
+    "median": 71.546425439,
+    "samples": 48326
+   },
+   "F32 Utilization": {
+    "mean": 39.98543419711868,
+    "median": 41.2227260485,
+    "samples": 48326
+   },
+   "F16 Limiter": {
+    "mean": 9.959940166783927e-05,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "F16 Utilization": {
+    "mean": 9.529658827546249e-05,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 3.5132279285778876,
+    "median": 3.621197129,
+    "samples": 48326
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 2.8256915190286596,
+    "median": 2.9035009389999997,
+    "samples": 48326
+   },
+   "Control Flow Limiter": {
+    "mean": 2.3315923649709265,
+    "median": 2.403304049,
+    "samples": 48326
+   },
+   "Control Flow Utilization": {
+    "mean": 0.9379319760287423,
+    "median": 0.965130533,
+    "samples": 48326
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 52.69098715736231,
+    "median": 54.46541008449999,
+    "samples": 48326
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 12.393026867680854,
+    "median": 12.772983626,
+    "samples": 48326
+   },
+   "Integer and Complex Limiter": {
+    "mean": 4.000294067183525,
+    "median": 4.1184108925,
+    "samples": 48326
+   },
+   "Integer and Complex Utilization": {
+    "mean": 3.5187732090076564,
+    "median": 3.6206156089999997,
+    "samples": 48326
+   },
+   "L1 Cache Limiter": {
+    "mean": 8.3885565640024,
+    "median": 8.6436247775,
+    "samples": 48326
+   },
+   "L1 Cache Utilization": {
+    "mean": 8.388070593978231,
+    "median": 8.643483164500001,
+    "samples": 48326
+   },
+   "L1 Total Residency": {
+    "mean": 82.5626399960358,
+    "median": 83.942432694,
+    "samples": 48326
+   },
+   "L1 Buffer Residency": {
+    "mean": 13.452118002895295,
+    "median": 10.712125837999999,
+    "samples": 48326
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.00014983851587137357,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "L1 Register Residency": {
+    "mean": 33.54073180369774,
+    "median": 35.740648636,
+    "samples": 48326
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 35.569502043758206,
+    "median": 37.50016875,
+    "samples": 48326
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 97.30946894165166,
+    "median": 99.9855229465,
+    "samples": 48326
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 20.252429794927078,
+    "median": 21.214797857500002,
+    "samples": 48326
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 3.2909351073956047e-07,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.0026198591884906675,
+    "median": 0.0,
+    "samples": 48326
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 20.249809606645016,
+    "median": 21.214773194499998,
+    "samples": 48326
+   }
+  }
+ },
+ "MetalSimd:8192": {
+  "benchmark": "MetalSimd/f32/N=8192",
+  "gemm_ms": 1171.113708,
+  "other_process_overlap": 0.0,
+  "alignment_ms": -0.25,
+  "alignment_scores": {
+   "at_0": 26.140195890379353,
+   "best": 26.927586151753037,
+   "best_ms": -0.25
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 398.435314873008,
+    "median": 423.177368091,
+    "samples": 20918
+   },
+   "GPU Read Bandwidth": {
+    "mean": 396.1117974583148,
+    "median": 421.0966808045,
+    "samples": 20918
+   },
+   "GPU Write Bandwidth": {
+    "mean": 2.323517414190936,
+    "median": 2.0995764125,
+    "samples": 20918
+   },
+   "MMU Limiter": {
+    "mean": 96.62333254814767,
+    "median": 100.0,
+    "samples": 20918
+   },
+   "MMU Utilization": {
+    "mean": 96.28407935960311,
+    "median": 100.0,
+    "samples": 20918
+   },
+   "Last Level Cache Limiter": {
+    "mean": 98.38073726912195,
+    "median": 100.0,
+    "samples": 20918
+   },
+   "Last Level Cache Utilization": {
+    "mean": 98.27936357816665,
+    "median": 100.0,
+    "samples": 20918
+   },
+   "Texture Read Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 32737
+   },
+   "Texture Read Utilization": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 32737
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 32737
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 32737
+   },
+   "Texture Write Limiter": {
+    "mean": 2.7053728197452424e-07,
+    "median": 0.0,
+    "samples": 32737
+   },
+   "Texture Write Utilization": {
+    "mean": 2.7053728197452424e-07,
+    "median": 0.0,
+    "samples": 32737
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "VS Occupancy": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "FS Occupancy": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "Kernel Occupancy": {
+    "mean": 26.938922625355215,
+    "median": 27.110998918,
+    "samples": 52135
+   },
+   "Total Occupancy": {
+    "mean": 26.938922625355215,
+    "median": 27.110998918,
+    "samples": 52135
+   },
+   "Occupancy Manager Target": {
+    "mean": 27.853944554935897,
+    "median": 27.111097538,
+    "samples": 52135
+   },
+   "L1 Eviction Rate": {
+    "mean": 0.005936568138275631,
+    "median": 0.004887585,
+    "samples": 52135
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 94.14529687941429,
+    "median": 100.0,
+    "samples": 52135
+   },
+   "ALU Utilization": {
+    "mean": 25.372241204683746,
+    "median": 20.89272284,
+    "samples": 52135
+   },
+   "F32 Limiter": {
+    "mean": 50.2126397827073,
+    "median": 41.314850743,
+    "samples": 52135
+   },
+   "F32 Utilization": {
+    "mean": 42.02849876751675,
+    "median": 34.607876033,
+    "samples": 52135
+   },
+   "F16 Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "F16 Utilization": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 1.247400279878124,
+    "median": 0.990598832,
+    "samples": 52135
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 1.1570851337724561,
+    "median": 0.952890751,
+    "samples": 52135
+   },
+   "Control Flow Limiter": {
+    "mean": 0.6870409557822384,
+    "median": 0.575335979,
+    "samples": 52135
+   },
+   "Control Flow Utilization": {
+    "mean": 0.3294699673070106,
+    "median": 0.27132611,
+    "samples": 52135
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 82.00136419260551,
+    "median": 81.12365458,
+    "samples": 52135
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 13.09747657040702,
+    "median": 10.785049,
+    "samples": 52135
+   },
+   "Integer and Complex Limiter": {
+    "mean": 17.96100296291058,
+    "median": 14.407032681,
+    "samples": 52135
+   },
+   "Integer and Complex Utilization": {
+    "mean": 15.117797015649238,
+    "median": 12.448139272,
+    "samples": 52135
+   },
+   "L1 Cache Limiter": {
+    "mean": 5.828401736436675,
+    "median": 4.914881136,
+    "samples": 52135
+   },
+   "L1 Cache Utilization": {
+    "mean": 5.828218614447741,
+    "median": 4.914657772,
+    "samples": 52135
+   },
+   "L1 Total Residency": {
+    "mean": 97.11766738822107,
+    "median": 97.181389762,
+    "samples": 52135
+   },
+   "L1 Buffer Residency": {
+    "mean": 87.77877894583305,
+    "median": 87.360500203,
+    "samples": 52135
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "L1 Register Residency": {
+    "mean": 9.298474860865886,
+    "median": 9.764490267,
+    "samples": 52135
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 52.05641362046349,
+    "median": 54.16993791,
+    "samples": 52135
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 25.861365720321437,
+    "median": 26.026558962,
+    "samples": 52135
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 52135
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 25.861365720321437,
+    "median": 26.026558962,
+    "samples": 52135
+   }
+  }
+ },
+ "MetalSimdTg:8192": {
+  "benchmark": "MetalSimdTg/f32/N=8192",
+  "gemm_ms": 973.008876,
+  "other_process_overlap": 0.0040982822442413155,
+  "alignment_ms": -0.25,
+  "alignment_scores": {
+   "at_0": 26.237399913213746,
+   "best": 26.537811266678457,
+   "best_ms": -0.25
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 272.4416047209374,
+    "median": 293.1826364085,
+    "samples": 17304
+   },
+   "GPU Read Bandwidth": {
+    "mean": 268.79314757446014,
+    "median": 289.3422809155,
+    "samples": 17304
+   },
+   "GPU Write Bandwidth": {
+    "mean": 3.648457145976017,
+    "median": 1.821819743,
+    "samples": 17304
+   },
+   "MMU Limiter": {
+    "mean": 90.17394624102519,
+    "median": 100.0,
+    "samples": 17304
+   },
+   "MMU Utilization": {
+    "mean": 88.86134725427554,
+    "median": 97.300272427,
+    "samples": 17304
+   },
+   "Last Level Cache Limiter": {
+    "mean": 96.93228073105062,
+    "median": 100.0,
+    "samples": 17304
+   },
+   "Last Level Cache Utilization": {
+    "mean": 96.84687031870457,
+    "median": 100.0,
+    "samples": 17304
+   },
+   "Texture Read Limiter": {
+    "mean": 0.00017191869639730263,
+    "median": 0.0,
+    "samples": 26841
+   },
+   "Texture Read Utilization": {
+    "mean": 0.00021202798558175924,
+    "median": 0.0,
+    "samples": 26841
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 0.0002479144146268768,
+    "median": 0.0,
+    "samples": 26841
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 4.0157876457658066e-05,
+    "median": 0.0,
+    "samples": 26841
+   },
+   "Texture Write Limiter": {
+    "mean": 0.0003855324303118364,
+    "median": 0.0,
+    "samples": 26841
+   },
+   "Texture Write Utilization": {
+    "mean": 0.0003854989244812041,
+    "median": 0.0,
+    "samples": 26841
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "VS Occupancy": {
+    "mean": 8.285978535846285e-06,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "FS Occupancy": {
+    "mean": 0.021382850966093523,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "Kernel Occupancy": {
+    "mean": 26.914384477683203,
+    "median": 27.142595251,
+    "samples": 43561
+   },
+   "Total Occupancy": {
+    "mean": 26.935775614628614,
+    "median": 27.142610883,
+    "samples": 43561
+   },
+   "Occupancy Manager Target": {
+    "mean": 28.19541929523785,
+    "median": 27.142871669,
+    "samples": 43561
+   },
+   "L1 Eviction Rate": {
+    "mean": 0.036510366593810975,
+    "median": 0.02439545,
+    "samples": 43561
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 2.243499345745047e-06,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 0.06100538686217029,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 97.5124358734839,
+    "median": 100.0,
+    "samples": 43561
+   },
+   "ALU Utilization": {
+    "mean": 40.909988884538784,
+    "median": 41.091152901,
+    "samples": 43561
+   },
+   "F32 Limiter": {
+    "mean": 81.34326517120448,
+    "median": 81.681206133,
+    "samples": 43561
+   },
+   "F32 Utilization": {
+    "mean": 71.70143586735368,
+    "median": 72.032180485,
+    "samples": 43561
+   },
+   "F16 Limiter": {
+    "mean": 0.002263810849727968,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "F16 Utilization": {
+    "mean": 0.002117010236427079,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 7.243314503352678,
+    "median": 7.262811793,
+    "samples": 43561
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 6.740618569005784,
+    "median": 6.763591936,
+    "samples": 43561
+   },
+   "Control Flow Limiter": {
+    "mean": 3.8159379344243707,
+    "median": 3.828934696,
+    "samples": 43561
+   },
+   "Control Flow Utilization": {
+    "mean": 2.8021133015094697,
+    "median": 2.814160203,
+    "samples": 43561
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 54.14430930070979,
+    "median": 54.124242181,
+    "samples": 43561
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 21.99712928659055,
+    "median": 22.094394807,
+    "samples": 43561
+   },
+   "Integer and Complex Limiter": {
+    "mean": 7.498657781321434,
+    "median": 7.518746754,
+    "samples": 43561
+   },
+   "Integer and Complex Utilization": {
+    "mean": 6.751612644456418,
+    "median": 6.773890042,
+    "samples": 43561
+   },
+   "L1 Cache Limiter": {
+    "mean": 9.51228873635812,
+    "median": 9.547949019,
+    "samples": 43561
+   },
+   "L1 Cache Utilization": {
+    "mean": 9.512286586037051,
+    "median": 9.547949019,
+    "samples": 43561
+   },
+   "L1 Total Residency": {
+    "mean": 97.590315304999,
+    "median": 97.966452978,
+    "samples": 43561
+   },
+   "L1 Buffer Residency": {
+    "mean": 53.86314944886979,
+    "median": 53.865438599,
+    "samples": 43561
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.0025726619045246895,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "L1 Register Residency": {
+    "mean": 10.773192453884965,
+    "median": 10.799523987,
+    "samples": 43561
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 32.94778554569096,
+    "median": 33.272541327,
+    "samples": 43561
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 98.32684732838935,
+    "median": 99.306614893,
+    "samples": 43561
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 25.85834459002406,
+    "median": 26.056906448,
+    "samples": 43561
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 7.954539358600583e-06,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.020527536927343267,
+    "median": 0.0,
+    "samples": 43561
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 25.83780909855646,
+    "median": 26.056891441,
+    "samples": 43561
+   }
+  }
+ },
+ "MetalMps:4096": {
+  "benchmark": "MetalMps/f32/N=4096",
+  "gemm_ms": 875.848837,
+  "other_process_overlap": 0.0011218648224339653,
+  "alignment_ms": 0.0,
+  "alignment_scores": {
+   "at_0": 23.25226374263408,
+   "best": 23.25226374263408,
+   "best_ms": 0.0
+  },
+  "alignment_ok": true,
+  "counters": {
+   "GPU Bandwidth": {
+    "mean": 243.2537277907043,
+    "median": 256.653844539,
+    "samples": 16326
+   },
+   "GPU Read Bandwidth": {
+    "mean": 232.98116465835164,
+    "median": 245.69698288,
+    "samples": 16326
+   },
+   "GPU Write Bandwidth": {
+    "mean": 10.272563131851463,
+    "median": 10.931137263,
+    "samples": 16326
+   },
+   "MMU Limiter": {
+    "mean": 80.70193997805886,
+    "median": 87.0717035225,
+    "samples": 16326
+   },
+   "MMU Utilization": {
+    "mean": 78.94041457066012,
+    "median": 85.182186062,
+    "samples": 16326
+   },
+   "Last Level Cache Limiter": {
+    "mean": 95.68238063678635,
+    "median": 100.0,
+    "samples": 16326
+   },
+   "Last Level Cache Utilization": {
+    "mean": 95.60660731377888,
+    "median": 100.0,
+    "samples": 16326
+   },
+   "Texture Read Limiter": {
+    "mean": 8.341685401111993e-05,
+    "median": 0.0,
+    "samples": 25180
+   },
+   "Texture Read Utilization": {
+    "mean": 0.00012150350639396346,
+    "median": 0.0,
+    "samples": 25180
+   },
+   "Texture Read Cache Limiter": {
+    "mean": 0.00026241212327243843,
+    "median": 0.0,
+    "samples": 25180
+   },
+   "Texture Read Cache Utilization": {
+    "mean": 3.2581846386020656e-05,
+    "median": 0.0,
+    "samples": 25180
+   },
+   "Texture Write Limiter": {
+    "mean": 0.0001670380142573471,
+    "median": 0.0,
+    "samples": 25180
+   },
+   "Texture Write Utilization": {
+    "mean": 0.0001670380142573471,
+    "median": 0.0,
+    "samples": 25180
+   },
+   "RT Unit Active": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "VS Occupancy": {
+    "mean": 1.400485385670571e-07,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "FS Occupancy": {
+    "mean": 0.0030485357747968766,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "Kernel Occupancy": {
+    "mean": 28.314369054853568,
+    "median": 28.833297663,
+    "samples": 37908
+   },
+   "Total Occupancy": {
+    "mean": 28.317417730677636,
+    "median": 28.833439544,
+    "samples": 37908
+   },
+   "Occupancy Manager Target": {
+    "mean": 30.935933243146724,
+    "median": 28.8208024705,
+    "samples": 37908
+   },
+   "L1 Eviction Rate": {
+    "mean": 2.8992599063945343,
+    "median": 2.9121793895000003,
+    "samples": 37908
+   },
+   "Vertex Shader Launch Limiter": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "Fragment Shader Launch Limiter": {
+    "mean": 0.10527752551912525,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "Compute Shader Launch Limiter": {
+    "mean": 89.3511078851489,
+    "median": 100.0,
+    "samples": 37908
+   },
+   "ALU Utilization": {
+    "mean": 43.29670513482349,
+    "median": 43.893172027000006,
+    "samples": 37908
+   },
+   "F32 Limiter": {
+    "mean": 95.00437396036625,
+    "median": 96.35700459750001,
+    "samples": 37908
+   },
+   "F32 Utilization": {
+    "mean": 84.49897431661252,
+    "median": 85.65578446999999,
+    "samples": 37908
+   },
+   "F16 Limiter": {
+    "mean": 0.00019154852073440963,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "F16 Utilization": {
+    "mean": 0.00012152129969927191,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "Integer and Conditional Limiter": {
+    "mean": 1.5823351638240741,
+    "median": 1.6029725890000002,
+    "samples": 37908
+   },
+   "Integer and Conditional Utilization": {
+    "mean": 1.3903671419944077,
+    "median": 1.4072969595,
+    "samples": 37908
+   },
+   "Control Flow Limiter": {
+    "mean": 1.57855448487438,
+    "median": 1.602716818,
+    "samples": 37908
+   },
+   "Control Flow Utilization": {
+    "mean": 0.3363497946274665,
+    "median": 0.3407857725,
+    "samples": 37908
+   },
+   "Instruction Throughput Limiter": {
+    "mean": 84.00974996194448,
+    "median": 85.593512503,
+    "samples": 37908
+   },
+   "Instruction Throughput Utilization": {
+    "mean": 22.892148318684367,
+    "median": 23.207830811,
+    "samples": 37908
+   },
+   "Integer and Complex Limiter": {
+    "mean": 1.7025823371419226,
+    "median": 1.7228420105,
+    "samples": 37908
+   },
+   "Integer and Complex Utilization": {
+    "mean": 1.4078945789840667,
+    "median": 1.4236349860000002,
+    "samples": 37908
+   },
+   "L1 Cache Limiter": {
+    "mean": 16.140186380695077,
+    "median": 16.381301743,
+    "samples": 37908
+   },
+   "L1 Cache Utilization": {
+    "mean": 16.13976922192798,
+    "median": 16.3809334485,
+    "samples": 37908
+   },
+   "L1 Total Residency": {
+    "mean": 95.66035852230037,
+    "median": 96.415193251,
+    "samples": 37908
+   },
+   "L1 Buffer Residency": {
+    "mean": 59.83518274868977,
+    "median": 60.135737488000004,
+    "samples": 37908
+   },
+   "L1 Imageblock Residency": {
+    "mean": 0.000853586925688509,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "L1 RT Scratch Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "L1 Register Residency": {
+    "mean": 18.25824536442097,
+    "median": 18.291159469500002,
+    "samples": 37908
+   },
+   "L1 Stack Residency": {
+    "mean": 0.0,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "L1 Threadgroup Residency": {
+    "mean": 17.56366709054144,
+    "median": 17.882655979,
+    "samples": 37908
+   },
+   "Buffer L1 Miss Rate": {
+    "mean": 33.77760670415152,
+    "median": 33.969880436,
+    "samples": 37908
+   },
+   "Total SIMD Groups Inflight": {
+    "mean": 27.18472102143033,
+    "median": 27.6801019625,
+    "samples": 37908
+   },
+   "Vertex SIMD Groups Inflight": {
+    "mean": 1.3444660757623722e-07,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "Fragment SIMD Groups Inflight": {
+    "mean": 0.0029265943437796773,
+    "median": 0.0,
+    "samples": 37908
+   },
+   "Compute SIMD Groups Inflight": {
+    "mean": 27.181794292639363,
+    "median": 27.6799657565,
+    "samples": 37908
+   }
+  }
+ }
+}

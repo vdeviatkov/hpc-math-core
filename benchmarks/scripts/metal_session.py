@@ -40,6 +40,7 @@ Usage:
     sudo -v && python3 benchmarks/scripts/metal_session.py run
     python3 benchmarks/scripts/metal_session.py analyze out/metal-session-<time>
     python3 benchmarks/scripts/metal_session.py capture        # .gputrace per level
+    python3 benchmarks/scripts/metal_session.py counters       # Instruments GPU counters per level
 
 Standard library only. The thresholds are protocol choices, set on the
 command line; defaults are what the article's data must meet.
@@ -56,6 +57,8 @@ import statistics
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
+from bisect import bisect_right
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -66,6 +69,16 @@ DEFAULT_FILTER = "^((" + "|".join(LEVELS) + r")/f32/N=(256|1024|2048|4096|8192)|
 WARMUP_FILTER = "^MetalMps/f32/N=4096(/|$)"
 CAPTURE_SIZE = 4096
 CAPTURE_ROWS = LEVELS[:6] + ["MetalVariant/gemm_reg_tile_128x64_8x8", "MetalVariant/gemm_reg_tile_64x64_4x4"]
+# family:N rows for `counters`: every level at N = 4096, the Level 2 tile variants, and
+# Levels 3 and 4 at N = 8192, where staging overtakes direct loads.
+COUNTER_ROWS = [f"{f}:4096" for f in LEVELS[:6]] + [
+    "MetalVariant/gemm_reg_tile_64x64_4x4:4096", "MetalVariant/gemm_reg_tile_128x64_8x8:4096",
+    "MetalSimd:8192", "MetalSimdTg:8192", "MetalMps:4096"]
+# Counters shown in counters.md (all of them go to counters.csv).
+KEY_COUNTERS = ["Kernel Occupancy", "Compute SIMD Groups Inflight", "F32 Utilization", "F32 Limiter",
+                "Instruction Throughput Limiter", "L1 Register Residency", "L1 Threadgroup Residency",
+                "Buffer L1 Miss Rate", "L1 Cache Utilization", "Last Level Cache Utilization",
+                "GPU Read Bandwidth"]
 
 
 # ---------------------------------------------------------------------------
@@ -474,6 +487,230 @@ def capture(args):
 
 
 # ---------------------------------------------------------------------------
+# GPU counters with Instruments (xctrace)
+# ---------------------------------------------------------------------------
+#
+# `xctrace record` with a Metal System Trace template whose Metal GPU Counters
+# instrument has a counter set chosen (Instruments: select the track, pick
+# the counter set, File > Save as Template) records the counters as a
+# time series for the whole GPU. Each row is recorded alone, and the
+# counters are averaged over the benchmark process's own compute slices
+# (metal-gpu-intervals, top level), so idle gaps and setup are excluded.
+#
+# Two quirks of the export, found on macOS 26 / xctrace 26:
+#  - Counter groups use different time bases (on an M4 Max counters 0-36
+#    start near 7.3e6 s, the rest at the trace's own zero). Each group is
+#    shifted so its first sample lines up with the trace's earliest one; the
+#    shift is checked by finding where Kernel Occupancy best matches the
+#    benchmark's compute slices, and reported (alignment_ms).
+#  - The values table reuses cells by id/ref, so every cell is parsed.
+
+XT_CELL = re.compile(r'<(event-time|uint32|uint64|fixed-decimal)(?: id="(\d+)")?(?: ref="(\d+)")?'
+                     r'[^>]*?(?:/>|>([^<]*)</\1>)')
+
+
+def xt_export(trace, schema, out):
+    """Export one table of an .trace as XML to `out`."""
+    xpath = f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"]'
+    with out.open("w") as f:
+        subprocess.run(["xcrun", "xctrace", "export", "--input", str(trace), "--xpath", xpath],
+                       stdout=f, check=True)
+
+
+def xt_rows(path):
+    """Rows of a small exported table as dicts of raw values, resolving id/ref reuse."""
+    ids, cols = {}, None
+
+    def val(e):
+        if "ref" in e.attrib:
+            return ids[e.attrib["ref"]]
+        kids = [val(k) for k in e]  # registers nested ids too
+        if e.text and e.text.strip():
+            v = e.text.strip()
+        else:
+            v = kids[0] if len(kids) == 1 else e.attrib.get("fmt", "")
+        if "id" in e.attrib:
+            ids[e.attrib["id"]] = v
+        return v
+
+    for _, el in ET.iterparse(path, events=("end",)):
+        if el.tag == "schema":
+            cols = [c.findtext("mnemonic") for c in el.findall("col")]
+        elif el.tag == "row":
+            yield dict(zip(cols, (val(e) for e in el)))
+            el.clear()
+
+
+def xt_counter_values(path):
+    """{counter id: [(t_ns, value)]} from the large gpu-counter-value table, streamed."""
+    ids, data = {}, {}
+    with path.open() as f:
+        for line in f:
+            at = line.find("<row>")
+            if at < 0:
+                continue
+            vals = []
+            for m in XT_CELL.finditer(line, at):
+                _, i, ref, text = m.groups()
+                v = ids[ref] if ref else text
+                if i:
+                    ids[i] = v
+                vals.append(v)
+            data.setdefault(int(vals[1]), []).append((int(vals[0]), float(vals[2])))
+    return data
+
+
+def merge(intervals):
+    out = []
+    for a, b in sorted(intervals):
+        if out and a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
+
+
+def counter_summary(names, intervals, data):
+    """Mean and median of every counter inside the benchmark's compute slices."""
+    own = merge((int(r["start"]), int(r["start"]) + int(r["duration"])) for r in intervals
+                if r["channel-name"] == "Compute" and r["event-depth"] == "0" and "bench_gemm" in r["process"])
+    if not own:
+        return None, None
+    starts = [a for a, _ in own]
+
+    def inside(t):
+        k = bisect_right(starts, t) - 1
+        return k >= 0 and t <= own[k][1]
+
+    # Other processes' GPU time overlapping ours (they share the counters).
+    other = merge((int(r["start"]), int(r["start"]) + int(r["duration"])) for r in intervals
+                  if "bench_gemm" not in r["process"])
+    overlap = sum(max(0, min(b, d) - max(a, c)) for a, b in own for c, d in other
+                  if c < b and d > a)
+    own_ns = sum(b - a for a, b in own)
+
+    # Align counter groups (first timestamps more than 1 s apart) to the earliest.
+    first = {c: v[0][0] for c, v in data.items() if v}
+    ref = min(first.values())
+    shift = {c: (t0 - ref if t0 - ref > 1e9 else 0) for c, t0 in first.items()}
+    # The first-sample match is usually right, but can be off by a lot (seen: all
+    # shader-core counters at 0 for a kernel running at 86% of peak). Check it by
+    # where Kernel Occupancy lines up with our compute slices: score = mean inside -
+    # mean outside. If the match scores >= 5 points, only refine it within +-5 ms.
+    # Otherwise search +-3 s in 5 ms steps and take the smallest shift within 5% of
+    # the best score: with GEMMs back to back the score is nearly flat across the
+    # busy stretch, so a plain argmax can wander by hundreds of ms. A row whose final
+    # score stays below 5 is flagged (alignment_ok false) rather than trusted.
+    occ = next((c for c, n in names.items() if n == "Kernel Occupancy"), None)
+    alignment_ms, scores, ok = 0.0, None, True
+    if occ in data and shift.get(occ):
+        series = data[occ]
+
+        def score(extra_ns, stride):
+            i, o = [], []
+            for t, v in series[::stride]:
+                (i if inside(t - shift[occ] - extra_ns) else o).append(v)
+            return (statistics.fmean(i) if i else 0) - (statistics.fmean(o) if o else 0)
+
+        at0 = score(0, 3)
+        c_best = 0
+        if at0 < 5.0:
+            coarse_stride = max(1, len(series) // 4000)
+            coarse = {d: score(d * 5_000_000, coarse_stride) for d in range(-600, 601)}
+            top = max(coarse.values())
+            c_best = min((d for d, v in coarse.items() if v >= top - 0.05 * abs(top)), key=abs)
+        fine = {c_best * 20 + d: score((c_best * 20 + d) * 250_000, 3) for d in range(-20, 21)}
+        f_best = max(fine, key=fine.get)
+        alignment_ms = f_best * 0.25
+        ok = fine[f_best] >= 5.0  # occupancy points inside vs outside our slices
+        scores = {"at_0": at0, "best": fine[f_best], "best_ms": alignment_ms}
+        for c in shift:
+            if shift[c]:
+                shift[c] += f_best * 250_000
+
+    out = {}
+    for c, series in data.items():
+        vals = [v for t, v in series if inside(t - shift[c])]
+        if vals:
+            out[names.get(c, str(c))] = {"mean": statistics.fmean(vals), "median": statistics.median(vals),
+                                         "samples": len(vals)}
+    return out, {"gemm_ms": own_ns / 1e6, "other_process_overlap": overlap / own_ns if own_ns else None,
+                 "alignment_ms": alignment_ms, "alignment_scores": scores, "alignment_ok": ok}
+
+
+def counters(args):
+    template = Path(args.template).expanduser()
+    if not template.is_file():
+        raise SystemExit(f"no template {template}")
+    out = Path(args.out or REPO / "out" / f"metal-counters-{dt.datetime.now():%Y%m%d-%H%M%S}")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "environment.txt").write_text(environment_text(args) + f"template: {template}\n")
+    tmp = out / "tmp"
+    saved = out / "counters.json"
+    results = json.loads(saved.read_text()) if saved.is_file() else {}
+    for spec in args.rows or COUNTER_ROWS:
+        if spec in results and not args.redo:
+            print(f"have {spec}, skipping (--redo to re-record)")
+            continue
+        family, n = spec.rsplit(":", 1)
+        name = f"{family}/f32/N={n}"
+        trace = tmp / (spec.replace("/", "_").replace(":", "_N") + ".trace")
+        best = None
+        for attempt in (1, 2, 3):  # retry a missed recording, or one with other GPU work in it
+            if tmp.exists():
+                shutil.rmtree(tmp)
+            tmp.mkdir()
+            print(f"recording {name}" + (" (retry)" if attempt > 1 else ""), flush=True)
+            subprocess.run(["xcrun", "xctrace", "record", "--template", str(template), "--output", str(trace),
+                            "--launch", "--", str(args.bench), f"--benchmark_filter=^{re.escape(name)}(/|$)",
+                            f"--benchmark_min_time={args.min_time}"],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            print("  exporting", flush=True)
+            for schema in ("gpu-counter-info", "metal-gpu-intervals", "gpu-counter-value"):
+                xt_export(trace, schema, tmp / f"{schema}.xml")
+            names = {int(r["counter-id"]): r["name"] for r in xt_rows(tmp / "gpu-counter-info.xml")}
+            if not names:
+                raise SystemExit("the trace has no GPU counters: choose a counter set in the template")
+            summary, meta = counter_summary(names, list(xt_rows(tmp / "metal-gpu-intervals.xml")),
+                                            xt_counter_values(tmp / "gpu-counter-value.xml"))
+            if summary is None:
+                print("  no compute slices of the benchmark in this recording", flush=True)
+                continue
+            print(f"  {meta['gemm_ms']:.0f} ms of GEMM, other-process overlap {meta['other_process_overlap']:.1%}, "
+                  f"alignment {meta['alignment_ms']} ms ({'ok' if meta['alignment_ok'] else 'POOR'})", flush=True)
+            key = (not meta["alignment_ok"], meta["other_process_overlap"])
+            if best is None or key < best[0]:
+                best = (key, summary, meta)
+            if meta["alignment_ok"] and meta["other_process_overlap"] <= args.max_overlap:
+                break
+        if best is None:
+            raise SystemExit(f"no compute slices of bench_gemm_metal in three recordings of {name}")
+        _, summary, meta = best
+        results[spec] = {"benchmark": name, **meta, "counters": summary}
+        saved.write_text(json.dumps(results, indent=1))
+        if args.keep_traces:
+            shutil.move(str(trace), out / trace.name)
+        shutil.rmtree(tmp)
+    with (out / "counters.csv").open("w") as f:
+        f.write("row,counter,mean,median,samples\n")
+        for spec, r in results.items():
+            for cname, v in r["counters"].items():
+                f.write(f'{spec},"{cname}",{v["mean"]:.4f},{v["median"]:.4f},{v["samples"]}\n')
+    md = ["# Metal GPU counters", "",
+          "Means over each benchmark's own compute slices; percentages unless noted.", "",
+          "| Row | GEMM ms | Other GPU work | Aligned | " + " | ".join(KEY_COUNTERS) + " |",
+          "|---|--:|--:|---|" + "--:|" * len(KEY_COUNTERS)]
+    for spec, r in results.items():
+        cells = [f"{r['counters'][k]['mean']:.1f}" if k in r["counters"] else "—" for k in KEY_COUNTERS]
+        md.append(f"| `{spec}` | {r['gemm_ms']:.0f} | {r['other_process_overlap']:.0%} | "
+                  f"{'yes' if r.get('alignment_ok', True) else 'POOR'} | " + " | ".join(cells) + " |")
+    (out / "counters.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+    print(f"\noutput: {out}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -515,6 +752,17 @@ def main():
     common(p)
     p.add_argument("--size", type=int, default=CAPTURE_SIZE)
     p.add_argument("--rows", nargs="*", help=f"benchmark families (default: {' '.join(CAPTURE_ROWS)})")
+    p = sub.add_parser("counters", help="Instruments GPU counters per level (xctrace)")
+    common(p)
+    p.add_argument("--template", default=str(Path(__file__).with_name("metal-counters.tracetemplate")),
+                   help="Metal System Trace template with a GPU counter set chosen (default: the one in this "
+                        "directory, Metal GPU Counters with the M4 Max's 52-counter set)")
+    p.add_argument("--rows", nargs="*", help=f"family:N (default: {' '.join(COUNTER_ROWS)})")
+    p.add_argument("--min-time", default="0.5s", help="--benchmark_min_time per row (trace size grows with it)")
+    p.add_argument("--keep-traces", action="store_true", help="keep each .trace (~50-300 MB) in the output")
+    p.add_argument("--redo", action="store_true", help="re-record rows already in counters.json")
+    p.add_argument("--max-overlap", type=float, default=0.05,
+                   help="re-record (up to 3 times) while other processes' GPU work overlaps more than this")
     args = ap.parse_args()
 
     if args.cmd == "check":
@@ -526,6 +774,8 @@ def main():
         return run(args)
     if args.cmd == "analyze":
         return analyze(args.dir, args)
+    if args.cmd == "counters":
+        return counters(args)
     return capture(args)
 
 

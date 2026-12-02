@@ -88,10 +88,11 @@ compiler leaves them rolled on its own, which puts the 32 × 32 kernels at
   tile gives only 16 threadgroups for 40 GPU cores, and 4 × 4 (256 threads
   per threadgroup instead of 128) leads. Every pipeline reports the device
   maximum of 1,024 threads per threadgroup (`MetalMaxThreads`), so the
-  8 × 8 variants are not limited by threads per threadgroup; register
-  pressure is the likely limit, but no Xcode GPU profile (occupancy,
-  register and spill statistics) was captured to confirm it; the Metal API
-  the benchmark uses reports only timestamps.
+  8 × 8 variants are not limited by threads per threadgroup. They are
+  limited by registers: Instruments' counters show the 8 × 8 tile filling
+  more of the register file (L1 register residency 34% vs 25%) at lower
+  occupancy (21% vs 27%), with the F32 units busy 40% vs 47% of the time
+  ([counters-2026-12-01](../experiments/metal-m4/counters-2026-12-01/counters.md)).
 - **Levels 3–5: 32 × 32 per simdgroup, 2 × 2 simdgroups, BK = 16.** At
   N = 2048 and 4096, where the GPU is full, the default is the best or
   within 2% of it in Level 3, and within the run's variation in Levels 4–5

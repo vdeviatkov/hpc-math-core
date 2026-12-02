@@ -1,0 +1,551 @@
+row,counter,mean,median,samples
+MetalNaive:4096,"GPU Bandwidth",20.1699,17.7062,20152
+MetalNaive:4096,"GPU Read Bandwidth",17.9184,16.4305,20152
+MetalNaive:4096,"GPU Write Bandwidth",2.2515,1.2362,20152
+MetalNaive:4096,"MMU Limiter",6.5601,5.9632,20152
+MetalNaive:4096,"MMU Utilization",6.4852,5.8710,20152
+MetalNaive:4096,"Last Level Cache Limiter",92.9574,100.0000,20152
+MetalNaive:4096,"Last Level Cache Utilization",84.8460,100.0000,20152
+MetalNaive:4096,"Texture Read Limiter",0.0083,0.0000,31357
+MetalNaive:4096,"Texture Read Utilization",0.0083,0.0000,31357
+MetalNaive:4096,"Texture Read Cache Limiter",0.0132,0.0000,31357
+MetalNaive:4096,"Texture Read Cache Utilization",0.0026,0.0000,31357
+MetalNaive:4096,"Texture Write Limiter",0.0286,0.0000,31357
+MetalNaive:4096,"Texture Write Utilization",0.0286,0.0000,31357
+MetalNaive:4096,"RT Unit Active",0.0000,0.0000,47485
+MetalNaive:4096,"VS Occupancy",0.0009,0.0000,47485
+MetalNaive:4096,"FS Occupancy",0.2729,0.0000,47485
+MetalNaive:4096,"Kernel Occupancy",98.7069,99.9998,47485
+MetalNaive:4096,"Total Occupancy",98.9807,99.9999,47485
+MetalNaive:4096,"Occupancy Manager Target",99.9994,100.0000,47485
+MetalNaive:4096,"L1 Eviction Rate",0.0016,0.0000,47485
+MetalNaive:4096,"Vertex Shader Launch Limiter",0.3523,0.0000,47485
+MetalNaive:4096,"Fragment Shader Launch Limiter",1.4647,0.0000,47485
+MetalNaive:4096,"Compute Shader Launch Limiter",98.8020,100.0000,47485
+MetalNaive:4096,"ALU Utilization",19.2192,20.1253,47485
+MetalNaive:4096,"F32 Limiter",14.4619,15.3269,47485
+MetalNaive:4096,"F32 Utilization",7.6878,8.0507,47485
+MetalNaive:4096,"F16 Limiter",0.0267,0.0000,47485
+MetalNaive:4096,"F16 Utilization",0.0230,0.0000,47485
+MetalNaive:4096,"Integer and Conditional Limiter",26.4350,27.6617,47485
+MetalNaive:4096,"Integer and Conditional Utilization",23.0410,24.1477,47485
+MetalNaive:4096,"Control Flow Limiter",24.2291,25.2602,47485
+MetalNaive:4096,"Control Flow Utilization",15.3343,16.0786,47485
+MetalNaive:4096,"Instruction Throughput Limiter",62.9907,65.9136,47485
+MetalNaive:4096,"Instruction Throughput Utilization",17.2767,18.1101,47485
+MetalNaive:4096,"Integer and Complex Limiter",19.2310,20.0429,47485
+MetalNaive:4096,"Integer and Complex Utilization",15.3733,16.1003,47485
+MetalNaive:4096,"L1 Cache Limiter",11.5158,12.0581,47485
+MetalNaive:4096,"L1 Cache Utilization",11.5158,12.0581,47485
+MetalNaive:4096,"L1 Total Residency",99.1938,100.0000,47485
+MetalNaive:4096,"L1 Buffer Residency",98.3738,99.9793,47485
+MetalNaive:4096,"L1 Imageblock Residency",0.4135,0.0000,47485
+MetalNaive:4096,"L1 RT Scratch Residency",0.0000,0.0000,47485
+MetalNaive:4096,"L1 Register Residency",0.1785,0.0000,47485
+MetalNaive:4096,"L1 Stack Residency",0.0000,0.0000,47485
+MetalNaive:4096,"L1 Threadgroup Residency",0.0116,0.0000,47485
+MetalNaive:4096,"Buffer L1 Miss Rate",11.0933,9.0290,47485
+MetalNaive:4096,"Total SIMD Groups Inflight",95.0215,95.9999,47485
+MetalNaive:4096,"Vertex SIMD Groups Inflight",0.0009,0.0000,47485
+MetalNaive:4096,"Fragment SIMD Groups Inflight",0.2620,0.0000,47485
+MetalNaive:4096,"Compute SIMD Groups Inflight",94.7586,95.9999,47485
+MetalTiled:4096,"GPU Bandwidth",35.5593,35.9923,16722
+MetalTiled:4096,"GPU Read Bandwidth",33.4489,33.8047,16722
+MetalTiled:4096,"GPU Write Bandwidth",2.1104,2.1965,16722
+MetalTiled:4096,"MMU Limiter",11.7222,11.9639,16722
+MetalTiled:4096,"MMU Utilization",11.7035,11.9473,16722
+MetalTiled:4096,"Last Level Cache Limiter",91.7828,95.3501,16722
+MetalTiled:4096,"Last Level Cache Utilization",91.7774,95.3496,16722
+MetalTiled:4096,"Texture Read Limiter",0.0000,0.0000,25973
+MetalTiled:4096,"Texture Read Utilization",0.0000,0.0000,25973
+MetalTiled:4096,"Texture Read Cache Limiter",0.0000,0.0000,25973
+MetalTiled:4096,"Texture Read Cache Utilization",0.0000,0.0000,25973
+MetalTiled:4096,"Texture Write Limiter",0.0000,0.0000,25973
+MetalTiled:4096,"Texture Write Utilization",0.0000,0.0000,25973
+MetalTiled:4096,"RT Unit Active",0.0000,0.0000,38843
+MetalTiled:4096,"VS Occupancy",0.0000,0.0000,38843
+MetalTiled:4096,"FS Occupancy",0.0000,0.0000,38843
+MetalTiled:4096,"Kernel Occupancy",93.6889,94.1322,38843
+MetalTiled:4096,"Total Occupancy",93.6889,94.1322,38843
+MetalTiled:4096,"Occupancy Manager Target",99.9872,100.0000,38843
+MetalTiled:4096,"L1 Eviction Rate",1.2190,1.2022,38843
+MetalTiled:4096,"Vertex Shader Launch Limiter",0.0000,0.0000,38843
+MetalTiled:4096,"Fragment Shader Launch Limiter",0.0000,0.0000,38843
+MetalTiled:4096,"Compute Shader Launch Limiter",99.2201,100.0000,38843
+MetalTiled:4096,"ALU Utilization",27.3564,27.4855,38843
+MetalTiled:4096,"F32 Limiter",31.4286,31.5692,38843
+MetalTiled:4096,"F32 Utilization",14.9461,15.0138,38843
+MetalTiled:4096,"F16 Limiter",0.0000,0.0000,38843
+MetalTiled:4096,"F16 Utilization",0.0000,0.0000,38843
+MetalTiled:4096,"Integer and Conditional Limiter",29.8631,30.0097,38843
+MetalTiled:4096,"Integer and Conditional Utilization",24.3425,24.4595,38843
+MetalTiled:4096,"Control Flow Limiter",12.3654,12.4248,38843
+MetalTiled:4096,"Control Flow Utilization",7.5059,7.5365,38843
+MetalTiled:4096,"Instruction Throughput Limiter",78.4455,78.8173,38843
+MetalTiled:4096,"Instruction Throughput Utilization",20.6934,20.7912,38843
+MetalTiled:4096,"Integer and Complex Limiter",45.4913,45.6978,38843
+MetalTiled:4096,"Integer and Complex Utilization",30.8484,30.9903,38843
+MetalTiled:4096,"L1 Cache Limiter",10.8353,10.8830,38843
+MetalTiled:4096,"L1 Cache Utilization",10.8353,10.8830,38843
+MetalTiled:4096,"L1 Total Residency",90.6707,91.0058,38843
+MetalTiled:4096,"L1 Buffer Residency",63.0688,63.1038,38843
+MetalTiled:4096,"L1 Imageblock Residency",0.0000,0.0000,38843
+MetalTiled:4096,"L1 RT Scratch Residency",0.0000,0.0000,38843
+MetalTiled:4096,"L1 Register Residency",15.2186,15.4909,38843
+MetalTiled:4096,"L1 Stack Residency",0.0000,0.0000,38843
+MetalTiled:4096,"L1 Threadgroup Residency",12.3813,12.4977,38843
+MetalTiled:4096,"Buffer L1 Miss Rate",99.3442,99.9575,38843
+MetalTiled:4096,"Total SIMD Groups Inflight",89.9414,90.3669,38843
+MetalTiled:4096,"Vertex SIMD Groups Inflight",0.0000,0.0000,38843
+MetalTiled:4096,"Fragment SIMD Groups Inflight",0.0000,0.0000,38843
+MetalTiled:4096,"Compute SIMD Groups Inflight",89.9414,90.3669,38843
+MetalRegTile:4096,"GPU Bandwidth",150.1946,158.2064,18887
+MetalRegTile:4096,"GPU Read Bandwidth",140.0503,147.5453,18887
+MetalRegTile:4096,"GPU Write Bandwidth",10.1443,10.4436,18887
+MetalRegTile:4096,"MMU Limiter",49.3437,52.7053,18887
+MetalRegTile:4096,"MMU Utilization",49.1632,52.5145,18887
+MetalRegTile:4096,"Last Level Cache Limiter",94.5234,100.0000,18887
+MetalRegTile:4096,"Last Level Cache Utilization",94.5012,100.0000,18887
+MetalRegTile:4096,"Texture Read Limiter",0.0001,0.0000,29136
+MetalRegTile:4096,"Texture Read Utilization",0.0001,0.0000,29136
+MetalRegTile:4096,"Texture Read Cache Limiter",0.0001,0.0000,29136
+MetalRegTile:4096,"Texture Read Cache Utilization",0.0000,0.0000,29136
+MetalRegTile:4096,"Texture Write Limiter",0.0001,0.0000,29136
+MetalRegTile:4096,"Texture Write Utilization",0.0001,0.0000,29136
+MetalRegTile:4096,"RT Unit Active",0.0000,0.0000,44037
+MetalRegTile:4096,"VS Occupancy",0.0000,0.0000,44037
+MetalRegTile:4096,"FS Occupancy",0.0068,0.0000,44037
+MetalRegTile:4096,"Kernel Occupancy",26.8827,27.5892,44037
+MetalRegTile:4096,"Total Occupancy",26.8895,27.5892,44037
+MetalRegTile:4096,"Occupancy Manager Target",30.7516,27.5973,44037
+MetalRegTile:4096,"L1 Eviction Rate",25.4970,25.2178,44037
+MetalRegTile:4096,"Vertex Shader Launch Limiter",0.0000,0.0000,44037
+MetalRegTile:4096,"Fragment Shader Launch Limiter",0.0381,0.0000,44037
+MetalRegTile:4096,"Compute Shader Launch Limiter",89.3604,100.0000,44037
+MetalRegTile:4096,"ALU Utilization",26.6014,26.9977,44037
+MetalRegTile:4096,"F32 Limiter",87.3032,88.9488,44037
+MetalRegTile:4096,"F32 Utilization",46.7811,47.4800,44037
+MetalRegTile:4096,"F16 Limiter",0.0002,0.0000,44037
+MetalRegTile:4096,"F16 Utilization",0.0002,0.0000,44037
+MetalRegTile:4096,"Integer and Conditional Limiter",4.3632,4.4315,44037
+MetalRegTile:4096,"Integer and Conditional Utilization",3.7662,3.8200,44037
+MetalRegTile:4096,"Control Flow Limiter",2.8550,2.9030,44037
+MetalRegTile:4096,"Control Flow Utilization",1.8299,1.8574,44037
+MetalRegTile:4096,"Instruction Throughput Limiter",75.1500,76.9305,44037
+MetalRegTile:4096,"Instruction Throughput Utilization",15.1752,15.4014,44037
+MetalRegTile:4096,"Integer and Complex Limiter",6.3235,6.4178,44037
+MetalRegTile:4096,"Integer and Complex Utilization",5.3105,5.3889,44037
+MetalRegTile:4096,"L1 Cache Limiter",8.4704,8.6976,44037
+MetalRegTile:4096,"L1 Cache Utilization",8.4701,8.6974,44037
+MetalRegTile:4096,"L1 Total Residency",83.4390,83.8545,44037
+MetalRegTile:4096,"L1 Buffer Residency",25.3752,23.6199,44037
+MetalRegTile:4096,"L1 Imageblock Residency",0.0004,0.0000,44037
+MetalRegTile:4096,"L1 RT Scratch Residency",0.0000,0.0000,44037
+MetalRegTile:4096,"L1 Register Residency",25.4059,26.5247,44037
+MetalRegTile:4096,"L1 Stack Residency",0.0000,0.0000,44037
+MetalRegTile:4096,"L1 Threadgroup Residency",32.6571,33.5231,44037
+MetalRegTile:4096,"Buffer L1 Miss Rate",98.3177,99.7895,44037
+MetalRegTile:4096,"Total SIMD Groups Inflight",25.8139,26.4856,44037
+MetalRegTile:4096,"Vertex SIMD Groups Inflight",0.0000,0.0000,44037
+MetalRegTile:4096,"Fragment SIMD Groups Inflight",0.0065,0.0000,44037
+MetalRegTile:4096,"Compute SIMD Groups Inflight",25.8074,26.4856,44037
+MetalSimd:4096,"GPU Bandwidth",232.6739,244.6131,16747
+MetalSimd:4096,"GPU Read Bandwidth",226.1590,237.2446,16747
+MetalSimd:4096,"GPU Write Bandwidth",6.5148,6.8126,16747
+MetalSimd:4096,"MMU Limiter",76.8856,81.5529,16747
+MetalSimd:4096,"MMU Utilization",76.5437,81.1886,16747
+MetalSimd:4096,"Last Level Cache Limiter",97.4764,100.0000,16747
+MetalSimd:4096,"Last Level Cache Utilization",97.4206,100.0000,16747
+MetalSimd:4096,"Texture Read Limiter",0.0000,0.0000,24467
+MetalSimd:4096,"Texture Read Utilization",0.0000,0.0000,24467
+MetalSimd:4096,"Texture Read Cache Limiter",0.0001,0.0000,24467
+MetalSimd:4096,"Texture Read Cache Utilization",0.0000,0.0000,24467
+MetalSimd:4096,"Texture Write Limiter",0.0001,0.0000,24467
+MetalSimd:4096,"Texture Write Utilization",0.0001,0.0000,24467
+MetalSimd:4096,"RT Unit Active",0.0000,0.0000,39533
+MetalSimd:4096,"VS Occupancy",0.0000,0.0000,39533
+MetalSimd:4096,"FS Occupancy",0.0037,0.0000,39533
+MetalSimd:4096,"Kernel Occupancy",26.2766,27.0836,39533
+MetalSimd:4096,"Total Occupancy",26.2803,27.0836,39533
+MetalSimd:4096,"Occupancy Manager Target",30.2516,27.0839,39533
+MetalSimd:4096,"L1 Eviction Rate",0.0034,0.0024,39533
+MetalSimd:4096,"Vertex Shader Launch Limiter",0.0000,0.0000,39533
+MetalSimd:4096,"Fragment Shader Launch Limiter",0.1093,0.0000,39533
+MetalSimd:4096,"Compute Shader Launch Limiter",77.5378,100.0000,39533
+MetalSimd:4096,"ALU Utilization",48.6245,49.5787,39533
+MetalSimd:4096,"F32 Limiter",96.5608,98.5392,39533
+MetalSimd:4096,"F32 Utilization",80.5213,82.1036,39533
+MetalSimd:4096,"F16 Limiter",0.0001,0.0000,39533
+MetalSimd:4096,"F16 Utilization",0.0001,0.0000,39533
+MetalSimd:4096,"Integer and Conditional Limiter",2.6365,2.6898,39533
+MetalSimd:4096,"Integer and Conditional Utilization",2.2324,2.2723,39533
+MetalSimd:4096,"Control Flow Limiter",1.3028,1.3373,39533
+MetalSimd:4096,"Control Flow Utilization",0.6334,0.6452,39533
+MetalSimd:4096,"Instruction Throughput Limiter",93.9094,96.3205,39533
+MetalSimd:4096,"Instruction Throughput Utilization",25.1021,25.5946,39533
+MetalSimd:4096,"Integer and Complex Limiter",36.1296,36.8602,39533
+MetalSimd:4096,"Integer and Complex Utilization",28.9904,29.5561,39533
+MetalSimd:4096,"L1 Cache Limiter",10.3814,10.5826,39533
+MetalSimd:4096,"L1 Cache Utilization",10.3814,10.5826,39533
+MetalSimd:4096,"L1 Total Residency",97.1359,98.8767,39533
+MetalSimd:4096,"L1 Buffer Residency",90.6153,93.4575,39533
+MetalSimd:4096,"L1 Imageblock Residency",0.0002,0.0000,39533
+MetalSimd:4096,"L1 RT Scratch Residency",0.0000,0.0000,39533
+MetalSimd:4096,"L1 Register Residency",6.4565,5.2879,39533
+MetalSimd:4096,"L1 Stack Residency",0.0000,0.0000,39533
+MetalSimd:4096,"L1 Threadgroup Residency",0.0002,0.0000,39533
+MetalSimd:4096,"Buffer L1 Miss Rate",40.4279,41.2923,39533
+MetalSimd:4096,"Total SIMD Groups Inflight",25.2291,26.0003,39533
+MetalSimd:4096,"Vertex SIMD Groups Inflight",0.0000,0.0000,39533
+MetalSimd:4096,"Fragment SIMD Groups Inflight",0.0036,0.0000,39533
+MetalSimd:4096,"Compute SIMD Groups Inflight",25.2256,26.0003,39533
+MetalSimdTg:4096,"GPU Bandwidth",213.9911,218.7932,15597
+MetalSimdTg:4096,"GPU Read Bandwidth",207.1066,211.9459,15597
+MetalSimdTg:4096,"GPU Write Bandwidth",6.8846,5.1011,15597
+MetalSimdTg:4096,"MMU Limiter",71.2666,73.1625,15597
+MetalSimdTg:4096,"MMU Utilization",70.7338,72.6124,15597
+MetalSimdTg:4096,"Last Level Cache Limiter",97.9258,100.0000,15597
+MetalSimdTg:4096,"Last Level Cache Utilization",97.8794,100.0000,15597
+MetalSimdTg:4096,"Texture Read Limiter",0.0205,0.0000,24345
+MetalSimdTg:4096,"Texture Read Utilization",0.0359,0.0000,24345
+MetalSimdTg:4096,"Texture Read Cache Limiter",0.0346,0.0000,24345
+MetalSimdTg:4096,"Texture Read Cache Utilization",0.0041,0.0000,24345
+MetalSimdTg:4096,"Texture Write Limiter",0.0467,0.0000,24345
+MetalSimdTg:4096,"Texture Write Utilization",0.0467,0.0000,24345
+MetalSimdTg:4096,"RT Unit Active",0.0000,0.0000,37006
+MetalSimdTg:4096,"VS Occupancy",0.0000,0.0000,37006
+MetalSimdTg:4096,"FS Occupancy",0.8901,0.0000,37006
+MetalSimdTg:4096,"Kernel Occupancy",26.0876,27.1425,37006
+MetalSimdTg:4096,"Total Occupancy",26.9778,27.1432,37006
+MetalSimdTg:4096,"Occupancy Manager Target",31.8822,27.1445,37006
+MetalSimdTg:4096,"L1 Eviction Rate",0.0313,0.0073,37006
+MetalSimdTg:4096,"Vertex Shader Launch Limiter",0.0001,0.0000,37006
+MetalSimdTg:4096,"Fragment Shader Launch Limiter",3.1207,0.0000,37006
+MetalSimdTg:4096,"Compute Shader Launch Limiter",89.7265,100.0000,37006
+MetalSimdTg:4096,"ALU Utilization",42.8838,43.9932,37006
+MetalSimdTg:4096,"F32 Limiter",85.5620,88.2672,37006
+MetalSimdTg:4096,"F32 Utilization",74.7298,77.0285,37006
+MetalSimdTg:4096,"F16 Limiter",0.1164,0.0000,37006
+MetalSimdTg:4096,"F16 Utilization",0.1046,0.0000,37006
+MetalSimdTg:4096,"Integer and Conditional Limiter",7.9372,7.8804,37006
+MetalSimdTg:4096,"Integer and Conditional Utilization",7.2736,7.2618,37006
+MetalSimdTg:4096,"Control Flow Limiter",4.0359,4.1285,37006
+MetalSimdTg:4096,"Control Flow Utilization",2.9142,3.0127,37006
+MetalSimdTg:4096,"Instruction Throughput Limiter",60.9102,62.4778,37006
+MetalSimdTg:4096,"Instruction Throughput Utilization",23.0592,23.6568,37006
+MetalSimdTg:4096,"Integer and Complex Limiter",8.3041,8.1404,37006
+MetalSimdTg:4096,"Integer and Complex Utilization",7.3191,7.2807,37006
+MetalSimdTg:4096,"L1 Cache Limiter",10.0054,10.2989,37006
+MetalSimdTg:4096,"L1 Cache Utilization",10.0054,10.2989,37006
+MetalSimdTg:4096,"L1 Total Residency",95.3025,97.5600,37006
+MetalSimdTg:4096,"L1 Buffer Residency",52.7334,53.5948,37006
+MetalSimdTg:4096,"L1 Imageblock Residency",0.1357,0.0000,37006
+MetalSimdTg:4096,"L1 RT Scratch Residency",0.0000,0.0000,37006
+MetalSimdTg:4096,"L1 Register Residency",10.7515,10.7827,37006
+MetalSimdTg:4096,"L1 Stack Residency",0.0000,0.0000,37006
+MetalSimdTg:4096,"L1 Threadgroup Residency",31.6349,32.9327,37006
+MetalSimdTg:4096,"Buffer L1 Miss Rate",95.6061,98.9285,37006
+MetalSimdTg:4096,"Total SIMD Groups Inflight",25.8987,26.0575,37006
+MetalSimdTg:4096,"Vertex SIMD Groups Inflight",0.0000,0.0000,37006
+MetalSimdTg:4096,"Fragment SIMD Groups Inflight",0.8545,0.0000,37006
+MetalSimdTg:4096,"Compute SIMD Groups Inflight",25.0441,26.0568,37006
+MetalSimdTgF16:4096,"GPU Bandwidth",113.4934,119.9061,16067
+MetalSimdTgF16:4096,"GPU Read Bandwidth",106.6607,113.2083,16067
+MetalSimdTgF16:4096,"GPU Write Bandwidth",6.8328,6.8302,16067
+MetalSimdTgF16:4096,"MMU Limiter",37.1444,39.8856,16067
+MetalSimdTgF16:4096,"MMU Utilization",37.0488,39.7985,16067
+MetalSimdTgF16:4096,"Last Level Cache Limiter",94.4987,100.0000,16067
+MetalSimdTgF16:4096,"Last Level Cache Utilization",94.4541,100.0000,16067
+MetalSimdTgF16:4096,"Texture Read Limiter",0.0003,0.0000,24877
+MetalSimdTgF16:4096,"Texture Read Utilization",0.0003,0.0000,24877
+MetalSimdTgF16:4096,"Texture Read Cache Limiter",0.0005,0.0000,24877
+MetalSimdTgF16:4096,"Texture Read Cache Utilization",0.0001,0.0000,24877
+MetalSimdTgF16:4096,"Texture Write Limiter",0.0011,0.0000,24877
+MetalSimdTgF16:4096,"Texture Write Utilization",0.0011,0.0000,24877
+MetalSimdTgF16:4096,"RT Unit Active",0.0000,0.0000,40687
+MetalSimdTgF16:4096,"VS Occupancy",0.0000,0.0000,40687
+MetalSimdTgF16:4096,"FS Occupancy",0.0065,0.0000,40687
+MetalSimdTgF16:4096,"Kernel Occupancy",26.3778,27.1200,40687
+MetalSimdTgF16:4096,"Total Occupancy",26.3844,27.1201,40687
+MetalSimdTgF16:4096,"Occupancy Manager Target",31.4157,27.1227,40687
+MetalSimdTgF16:4096,"L1 Eviction Rate",0.0713,0.0000,40687
+MetalSimdTgF16:4096,"Vertex Shader Launch Limiter",0.0000,0.0000,40687
+MetalSimdTgF16:4096,"Fragment Shader Launch Limiter",0.1307,0.0000,40687
+MetalSimdTgF16:4096,"Compute Shader Launch Limiter",83.9704,100.0000,40687
+MetalSimdTgF16:4096,"ALU Utilization",48.2474,49.1764,40687
+MetalSimdTgF16:4096,"F32 Limiter",92.3793,94.2138,40687
+MetalSimdTgF16:4096,"F32 Utilization",84.5450,86.1727,40687
+MetalSimdTgF16:4096,"F16 Limiter",0.0003,0.0000,40687
+MetalSimdTgF16:4096,"F16 Utilization",0.0002,0.0000,40687
+MetalSimdTgF16:4096,"Integer and Conditional Limiter",8.6570,8.8273,40687
+MetalSimdTgF16:4096,"Integer and Conditional Utilization",7.9571,8.1085,40687
+MetalSimdTgF16:4096,"Control Flow Limiter",4.6117,4.7025,40687
+MetalSimdTgF16:4096,"Control Flow Utilization",3.3054,3.3688,40687
+MetalSimdTgF16:4096,"Instruction Throughput Limiter",73.1967,75.0782,40687
+MetalSimdTgF16:4096,"Instruction Throughput Utilization",26.0260,26.5273,40687
+MetalSimdTgF16:4096,"Integer and Complex Limiter",8.8673,9.0162,40687
+MetalSimdTgF16:4096,"Integer and Complex Utilization",7.9849,8.1253,40687
+MetalSimdTgF16:4096,"L1 Cache Limiter",7.5732,7.7067,40687
+MetalSimdTgF16:4096,"L1 Cache Utilization",7.5731,7.7067,40687
+MetalSimdTgF16:4096,"L1 Total Residency",98.9882,99.8160,40687
+MetalSimdTgF16:4096,"L1 Buffer Residency",76.5598,79.7917,40687
+MetalSimdTgF16:4096,"L1 Imageblock Residency",0.0007,0.0000,40687
+MetalSimdTgF16:4096,"L1 RT Scratch Residency",0.0000,0.0000,40687
+MetalSimdTgF16:4096,"L1 Register Residency",4.2873,1.3340,40687
+MetalSimdTgF16:4096,"L1 Stack Residency",0.0000,0.0000,40687
+MetalSimdTgF16:4096,"L1 Threadgroup Residency",18.1100,18.4964,40687
+MetalSimdTgF16:4096,"Buffer L1 Miss Rate",69.4484,70.0577,40687
+MetalSimdTgF16:4096,"Total SIMD Groups Inflight",25.3290,26.0353,40687
+MetalSimdTgF16:4096,"Vertex SIMD Groups Inflight",0.0000,0.0000,40687
+MetalSimdTgF16:4096,"Fragment SIMD Groups Inflight",0.0063,0.0000,40687
+MetalSimdTgF16:4096,"Compute SIMD Groups Inflight",25.3227,26.0352,40687
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"GPU Bandwidth",218.8936,230.4255,18132
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"GPU Read Bandwidth",206.6151,217.3980,18132
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"GPU Write Bandwidth",12.2785,12.8501,18132
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"MMU Limiter",71.5457,76.8290,18132
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"MMU Utilization",71.2168,76.4783,18132
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Last Level Cache Limiter",94.1358,100.0000,18132
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Last Level Cache Utilization",94.0961,100.0000,18132
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Texture Read Limiter",0.0001,0.0000,28039
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Texture Read Utilization",0.0001,0.0000,28039
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Texture Read Cache Limiter",0.0003,0.0000,28039
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Texture Read Cache Utilization",0.0000,0.0000,28039
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Texture Write Limiter",0.0002,0.0000,28039
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Texture Write Utilization",0.0002,0.0000,28039
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"RT Unit Active",0.0000,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"VS Occupancy",0.0000,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"FS Occupancy",0.0072,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Kernel Occupancy",31.2378,31.5781,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Total Occupancy",31.2450,31.5790,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Occupancy Manager Target",34.0078,31.6587,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 Eviction Rate",12.7776,12.9566,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Vertex Shader Launch Limiter",0.0000,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Fragment Shader Launch Limiter",0.1872,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Compute Shader Launch Limiter",89.7981,100.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"ALU Utilization",22.9677,23.1550,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"F32 Limiter",70.3556,70.9462,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"F32 Utilization",41.8191,42.1611,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"F16 Limiter",0.0003,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"F16 Utilization",0.0002,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Integer and Conditional Limiter",2.7733,2.7964,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Integer and Conditional Utilization",2.3093,2.3273,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Control Flow Limiter",1.6711,1.6873,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Control Flow Utilization",0.8211,0.8278,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Instruction Throughput Limiter",68.2699,69.2256,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Instruction Throughput Utilization",13.2825,13.3907,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Integer and Complex Limiter",5.0203,5.0540,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Integer and Complex Utilization",3.6140,3.6430,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 Cache Limiter",7.6357,7.7380,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 Cache Utilization",7.6356,7.7379,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 Total Residency",87.9535,88.3481,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 Buffer Residency",31.6142,30.2485,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 Imageblock Residency",0.0025,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 RT Scratch Residency",0.0000,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 Register Residency",28.9585,29.8248,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 Stack Residency",0.0000,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"L1 Threadgroup Residency",27.3765,27.8987,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Buffer L1 Miss Rate",99.1593,99.2868,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Total SIMD Groups Inflight",29.9952,30.3158,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Vertex SIMD Groups Inflight",0.0000,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Fragment SIMD Groups Inflight",0.0069,0.0000,44087
+MetalVariant/gemm_reg_tile_64x64_4x4:4096,"Compute SIMD Groups Inflight",29.9883,30.3150,44087
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"GPU Bandwidth",115.0138,121.6193,20050
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"GPU Read Bandwidth",105.1885,112.4520,20050
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"GPU Write Bandwidth",9.8253,7.6904,20050
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"MMU Limiter",37.8825,40.4296,20050
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"MMU Utilization",37.8138,40.3670,20050
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Last Level Cache Limiter",93.2057,100.0000,20050
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Last Level Cache Utilization",93.1548,100.0000,20050
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Texture Read Limiter",0.0000,0.0000,30880
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Texture Read Utilization",0.0000,0.0000,30880
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Texture Read Cache Limiter",0.0000,0.0000,30880
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Texture Read Cache Utilization",0.0000,0.0000,30880
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Texture Write Limiter",0.0000,0.0000,30880
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Texture Write Utilization",0.0000,0.0000,30880
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"RT Unit Active",0.0000,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"VS Occupancy",0.0000,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"FS Occupancy",0.0027,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Kernel Occupancy",21.0936,22.0987,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Total Occupancy",21.0963,22.0987,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Occupancy Manager Target",28.0425,23.4007,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 Eviction Rate",71.2205,72.8931,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Vertex Shader Launch Limiter",0.0000,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Fragment Shader Launch Limiter",0.0028,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Compute Shader Launch Limiter",85.3283,100.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"ALU Utilization",22.2853,22.9686,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"F32 Limiter",69.1125,71.5464,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"F32 Utilization",39.9854,41.2227,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"F16 Limiter",0.0001,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"F16 Utilization",0.0001,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Integer and Conditional Limiter",3.5132,3.6212,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Integer and Conditional Utilization",2.8257,2.9035,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Control Flow Limiter",2.3316,2.4033,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Control Flow Utilization",0.9379,0.9651,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Instruction Throughput Limiter",52.6910,54.4654,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Instruction Throughput Utilization",12.3930,12.7730,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Integer and Complex Limiter",4.0003,4.1184,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Integer and Complex Utilization",3.5188,3.6206,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 Cache Limiter",8.3886,8.6436,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 Cache Utilization",8.3881,8.6435,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 Total Residency",82.5626,83.9424,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 Buffer Residency",13.4521,10.7121,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 Imageblock Residency",0.0001,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 RT Scratch Residency",0.0000,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 Register Residency",33.5407,35.7406,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 Stack Residency",0.0000,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"L1 Threadgroup Residency",35.5695,37.5002,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Buffer L1 Miss Rate",97.3095,99.9855,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Total SIMD Groups Inflight",20.2524,21.2148,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Vertex SIMD Groups Inflight",0.0000,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Fragment SIMD Groups Inflight",0.0026,0.0000,48326
+MetalVariant/gemm_reg_tile_128x64_8x8:4096,"Compute SIMD Groups Inflight",20.2498,21.2148,48326
+MetalSimd:8192,"GPU Bandwidth",398.4353,423.1774,20918
+MetalSimd:8192,"GPU Read Bandwidth",396.1118,421.0967,20918
+MetalSimd:8192,"GPU Write Bandwidth",2.3235,2.0996,20918
+MetalSimd:8192,"MMU Limiter",96.6233,100.0000,20918
+MetalSimd:8192,"MMU Utilization",96.2841,100.0000,20918
+MetalSimd:8192,"Last Level Cache Limiter",98.3807,100.0000,20918
+MetalSimd:8192,"Last Level Cache Utilization",98.2794,100.0000,20918
+MetalSimd:8192,"Texture Read Limiter",0.0000,0.0000,32737
+MetalSimd:8192,"Texture Read Utilization",0.0000,0.0000,32737
+MetalSimd:8192,"Texture Read Cache Limiter",0.0000,0.0000,32737
+MetalSimd:8192,"Texture Read Cache Utilization",0.0000,0.0000,32737
+MetalSimd:8192,"Texture Write Limiter",0.0000,0.0000,32737
+MetalSimd:8192,"Texture Write Utilization",0.0000,0.0000,32737
+MetalSimd:8192,"RT Unit Active",0.0000,0.0000,52135
+MetalSimd:8192,"VS Occupancy",0.0000,0.0000,52135
+MetalSimd:8192,"FS Occupancy",0.0000,0.0000,52135
+MetalSimd:8192,"Kernel Occupancy",26.9389,27.1110,52135
+MetalSimd:8192,"Total Occupancy",26.9389,27.1110,52135
+MetalSimd:8192,"Occupancy Manager Target",27.8539,27.1111,52135
+MetalSimd:8192,"L1 Eviction Rate",0.0059,0.0049,52135
+MetalSimd:8192,"Vertex Shader Launch Limiter",0.0000,0.0000,52135
+MetalSimd:8192,"Fragment Shader Launch Limiter",0.0000,0.0000,52135
+MetalSimd:8192,"Compute Shader Launch Limiter",94.1453,100.0000,52135
+MetalSimd:8192,"ALU Utilization",25.3722,20.8927,52135
+MetalSimd:8192,"F32 Limiter",50.2126,41.3149,52135
+MetalSimd:8192,"F32 Utilization",42.0285,34.6079,52135
+MetalSimd:8192,"F16 Limiter",0.0000,0.0000,52135
+MetalSimd:8192,"F16 Utilization",0.0000,0.0000,52135
+MetalSimd:8192,"Integer and Conditional Limiter",1.2474,0.9906,52135
+MetalSimd:8192,"Integer and Conditional Utilization",1.1571,0.9529,52135
+MetalSimd:8192,"Control Flow Limiter",0.6870,0.5753,52135
+MetalSimd:8192,"Control Flow Utilization",0.3295,0.2713,52135
+MetalSimd:8192,"Instruction Throughput Limiter",82.0014,81.1237,52135
+MetalSimd:8192,"Instruction Throughput Utilization",13.0975,10.7850,52135
+MetalSimd:8192,"Integer and Complex Limiter",17.9610,14.4070,52135
+MetalSimd:8192,"Integer and Complex Utilization",15.1178,12.4481,52135
+MetalSimd:8192,"L1 Cache Limiter",5.8284,4.9149,52135
+MetalSimd:8192,"L1 Cache Utilization",5.8282,4.9147,52135
+MetalSimd:8192,"L1 Total Residency",97.1177,97.1814,52135
+MetalSimd:8192,"L1 Buffer Residency",87.7788,87.3605,52135
+MetalSimd:8192,"L1 Imageblock Residency",0.0000,0.0000,52135
+MetalSimd:8192,"L1 RT Scratch Residency",0.0000,0.0000,52135
+MetalSimd:8192,"L1 Register Residency",9.2985,9.7645,52135
+MetalSimd:8192,"L1 Stack Residency",0.0000,0.0000,52135
+MetalSimd:8192,"L1 Threadgroup Residency",0.0000,0.0000,52135
+MetalSimd:8192,"Buffer L1 Miss Rate",52.0564,54.1699,52135
+MetalSimd:8192,"Total SIMD Groups Inflight",25.8614,26.0266,52135
+MetalSimd:8192,"Vertex SIMD Groups Inflight",0.0000,0.0000,52135
+MetalSimd:8192,"Fragment SIMD Groups Inflight",0.0000,0.0000,52135
+MetalSimd:8192,"Compute SIMD Groups Inflight",25.8614,26.0266,52135
+MetalSimdTg:8192,"GPU Bandwidth",272.4416,293.1826,17304
+MetalSimdTg:8192,"GPU Read Bandwidth",268.7931,289.3423,17304
+MetalSimdTg:8192,"GPU Write Bandwidth",3.6485,1.8218,17304
+MetalSimdTg:8192,"MMU Limiter",90.1739,100.0000,17304
+MetalSimdTg:8192,"MMU Utilization",88.8613,97.3003,17304
+MetalSimdTg:8192,"Last Level Cache Limiter",96.9323,100.0000,17304
+MetalSimdTg:8192,"Last Level Cache Utilization",96.8469,100.0000,17304
+MetalSimdTg:8192,"Texture Read Limiter",0.0002,0.0000,26841
+MetalSimdTg:8192,"Texture Read Utilization",0.0002,0.0000,26841
+MetalSimdTg:8192,"Texture Read Cache Limiter",0.0002,0.0000,26841
+MetalSimdTg:8192,"Texture Read Cache Utilization",0.0000,0.0000,26841
+MetalSimdTg:8192,"Texture Write Limiter",0.0004,0.0000,26841
+MetalSimdTg:8192,"Texture Write Utilization",0.0004,0.0000,26841
+MetalSimdTg:8192,"RT Unit Active",0.0000,0.0000,43561
+MetalSimdTg:8192,"VS Occupancy",0.0000,0.0000,43561
+MetalSimdTg:8192,"FS Occupancy",0.0214,0.0000,43561
+MetalSimdTg:8192,"Kernel Occupancy",26.9144,27.1426,43561
+MetalSimdTg:8192,"Total Occupancy",26.9358,27.1426,43561
+MetalSimdTg:8192,"Occupancy Manager Target",28.1954,27.1429,43561
+MetalSimdTg:8192,"L1 Eviction Rate",0.0365,0.0244,43561
+MetalSimdTg:8192,"Vertex Shader Launch Limiter",0.0000,0.0000,43561
+MetalSimdTg:8192,"Fragment Shader Launch Limiter",0.0610,0.0000,43561
+MetalSimdTg:8192,"Compute Shader Launch Limiter",97.5124,100.0000,43561
+MetalSimdTg:8192,"ALU Utilization",40.9100,41.0912,43561
+MetalSimdTg:8192,"F32 Limiter",81.3433,81.6812,43561
+MetalSimdTg:8192,"F32 Utilization",71.7014,72.0322,43561
+MetalSimdTg:8192,"F16 Limiter",0.0023,0.0000,43561
+MetalSimdTg:8192,"F16 Utilization",0.0021,0.0000,43561
+MetalSimdTg:8192,"Integer and Conditional Limiter",7.2433,7.2628,43561
+MetalSimdTg:8192,"Integer and Conditional Utilization",6.7406,6.7636,43561
+MetalSimdTg:8192,"Control Flow Limiter",3.8159,3.8289,43561
+MetalSimdTg:8192,"Control Flow Utilization",2.8021,2.8142,43561
+MetalSimdTg:8192,"Instruction Throughput Limiter",54.1443,54.1242,43561
+MetalSimdTg:8192,"Instruction Throughput Utilization",21.9971,22.0944,43561
+MetalSimdTg:8192,"Integer and Complex Limiter",7.4987,7.5187,43561
+MetalSimdTg:8192,"Integer and Complex Utilization",6.7516,6.7739,43561
+MetalSimdTg:8192,"L1 Cache Limiter",9.5123,9.5479,43561
+MetalSimdTg:8192,"L1 Cache Utilization",9.5123,9.5479,43561
+MetalSimdTg:8192,"L1 Total Residency",97.5903,97.9665,43561
+MetalSimdTg:8192,"L1 Buffer Residency",53.8631,53.8654,43561
+MetalSimdTg:8192,"L1 Imageblock Residency",0.0026,0.0000,43561
+MetalSimdTg:8192,"L1 RT Scratch Residency",0.0000,0.0000,43561
+MetalSimdTg:8192,"L1 Register Residency",10.7732,10.7995,43561
+MetalSimdTg:8192,"L1 Stack Residency",0.0000,0.0000,43561
+MetalSimdTg:8192,"L1 Threadgroup Residency",32.9478,33.2725,43561
+MetalSimdTg:8192,"Buffer L1 Miss Rate",98.3268,99.3066,43561
+MetalSimdTg:8192,"Total SIMD Groups Inflight",25.8583,26.0569,43561
+MetalSimdTg:8192,"Vertex SIMD Groups Inflight",0.0000,0.0000,43561
+MetalSimdTg:8192,"Fragment SIMD Groups Inflight",0.0205,0.0000,43561
+MetalSimdTg:8192,"Compute SIMD Groups Inflight",25.8378,26.0569,43561
+MetalMps:4096,"GPU Bandwidth",243.2537,256.6538,16326
+MetalMps:4096,"GPU Read Bandwidth",232.9812,245.6970,16326
+MetalMps:4096,"GPU Write Bandwidth",10.2726,10.9311,16326
+MetalMps:4096,"MMU Limiter",80.7019,87.0717,16326
+MetalMps:4096,"MMU Utilization",78.9404,85.1822,16326
+MetalMps:4096,"Last Level Cache Limiter",95.6824,100.0000,16326
+MetalMps:4096,"Last Level Cache Utilization",95.6066,100.0000,16326
+MetalMps:4096,"Texture Read Limiter",0.0001,0.0000,25180
+MetalMps:4096,"Texture Read Utilization",0.0001,0.0000,25180
+MetalMps:4096,"Texture Read Cache Limiter",0.0003,0.0000,25180
+MetalMps:4096,"Texture Read Cache Utilization",0.0000,0.0000,25180
+MetalMps:4096,"Texture Write Limiter",0.0002,0.0000,25180
+MetalMps:4096,"Texture Write Utilization",0.0002,0.0000,25180
+MetalMps:4096,"RT Unit Active",0.0000,0.0000,37908
+MetalMps:4096,"VS Occupancy",0.0000,0.0000,37908
+MetalMps:4096,"FS Occupancy",0.0030,0.0000,37908
+MetalMps:4096,"Kernel Occupancy",28.3144,28.8333,37908
+MetalMps:4096,"Total Occupancy",28.3174,28.8334,37908
+MetalMps:4096,"Occupancy Manager Target",30.9359,28.8208,37908
+MetalMps:4096,"L1 Eviction Rate",2.8993,2.9122,37908
+MetalMps:4096,"Vertex Shader Launch Limiter",0.0000,0.0000,37908
+MetalMps:4096,"Fragment Shader Launch Limiter",0.1053,0.0000,37908
+MetalMps:4096,"Compute Shader Launch Limiter",89.3511,100.0000,37908
+MetalMps:4096,"ALU Utilization",43.2967,43.8932,37908
+MetalMps:4096,"F32 Limiter",95.0044,96.3570,37908
+MetalMps:4096,"F32 Utilization",84.4990,85.6558,37908
+MetalMps:4096,"F16 Limiter",0.0002,0.0000,37908
+MetalMps:4096,"F16 Utilization",0.0001,0.0000,37908
+MetalMps:4096,"Integer and Conditional Limiter",1.5823,1.6030,37908
+MetalMps:4096,"Integer and Conditional Utilization",1.3904,1.4073,37908
+MetalMps:4096,"Control Flow Limiter",1.5786,1.6027,37908
+MetalMps:4096,"Control Flow Utilization",0.3363,0.3408,37908
+MetalMps:4096,"Instruction Throughput Limiter",84.0097,85.5935,37908
+MetalMps:4096,"Instruction Throughput Utilization",22.8921,23.2078,37908
+MetalMps:4096,"Integer and Complex Limiter",1.7026,1.7228,37908
+MetalMps:4096,"Integer and Complex Utilization",1.4079,1.4236,37908
+MetalMps:4096,"L1 Cache Limiter",16.1402,16.3813,37908
+MetalMps:4096,"L1 Cache Utilization",16.1398,16.3809,37908
+MetalMps:4096,"L1 Total Residency",95.6604,96.4152,37908
+MetalMps:4096,"L1 Buffer Residency",59.8352,60.1357,37908
+MetalMps:4096,"L1 Imageblock Residency",0.0009,0.0000,37908
+MetalMps:4096,"L1 RT Scratch Residency",0.0000,0.0000,37908
+MetalMps:4096,"L1 Register Residency",18.2582,18.2912,37908
+MetalMps:4096,"L1 Stack Residency",0.0000,0.0000,37908
+MetalMps:4096,"L1 Threadgroup Residency",17.5637,17.8827,37908
+MetalMps:4096,"Buffer L1 Miss Rate",33.7776,33.9699,37908
+MetalMps:4096,"Total SIMD Groups Inflight",27.1847,27.6801,37908
+MetalMps:4096,"Vertex SIMD Groups Inflight",0.0000,0.0000,37908
+MetalMps:4096,"Fragment SIMD Groups Inflight",0.0029,0.0000,37908
+MetalMps:4096,"Compute SIMD Groups Inflight",27.1818,27.6800,37908

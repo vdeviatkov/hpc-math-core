@@ -98,12 +98,10 @@ An NVIDIA SM keeps up to 48 warps resident and switches to a ready one
 whenever another stalls on memory. How many fit, the *occupancy*, depends
 on registers and shared memory per block. A block of 256 threads at 128
 registers each needs 32,768 of the SM's 65,536 registers, so two blocks
-fit: 16 of 48 warps, 33%. This number comes back below. Apple GPUs have
-the same kind of counters (occupancy, limiters, per-pipeline register and
-spill statistics), but only in Xcode's GPU tools, not through the Metal
-API the benchmark uses, and I haven't captured them for these runs. So the
-Metal half is explained from timings and tile sweeps; where that leaves a
-guess, the text says so.
+fit: 16 of 48 warps, 33%. This number comes back below. Apple's GPU has
+the same kind of counters (occupancy, unit utilization, cache hit rates);
+for the Metal half they're recorded with Instruments
+([`metal_session.py counters`][m-session], [data][metal-counters]).
 
 ### How the kernels are timed
 
@@ -518,10 +516,13 @@ Code: [`gemm_tiled`][m-tiled].
 
 The exact counterpart of CUDA Level 1: 32 × 32 tiles in threadgroup
 memory, one output per thread. Here it gives **1.6–2.7×** over Level 0
-instead of a slowdown. I haven't profiled this level in Xcode, so I can't
-say why for sure; my best guess is that the GPU's caches catch less of
-Level 0's pattern than NVIDIA's L1 did. 32 × 32 beats 16 × 16 by 4–15% ([sweep][metal-tiles]).
-This level also handles any shape, so it's the fallback for the others.
+instead of a slowdown. It isn't the cache: Level 0's device loads already
+hit L1 89% of the time. Both levels run at ~95% occupancy and are limited
+by instruction issue, and Level 1 gets twice the FP32 work through it
+(F32 units busy 15% vs 8%), so a threadgroup load costs fewer issue slots
+than a device load here. 32 × 32 beats 16 × 16 by 4–15%
+([sweep][metal-tiles]). This level also handles any shape, so it's the
+fallback for the others.
 
 ### Level 2: register tiling — 7.6 TFLOP/s
 
@@ -544,11 +545,11 @@ write acc to C with float4 stores
 
 **3.0× over Level 1** at N = 2048, the largest single step on this GPU
 too. The interesting part is the tile choice: 8 × 8 per thread, which was
-right on the RTX, is 14–31% *slower* here than 8 × 4. Every pipeline
-reports the full 1,024 threads per threadgroup, so it isn't a hard
-thread limit. Register pressure is the obvious suspect; Xcode's pipeline
-statistics would confirm it, but I haven't captured them yet
-([sweep][metal-tiles]).
+right on the RTX, is 14–31% *slower* here than 8 × 4. The counters point
+at registers: 8 × 8 fills more of the register file (34% vs 25% of L1)
+and runs at lower occupancy (21% vs 27%), and its F32 units are busy 40%
+of the time against 47% for 8 × 4. 4 × 4 has the opposite problem: higher
+occupancy (31%) but more loads per FMA ([sweep][metal-tiles]).
 
 ### Level 3: simdgroup matrices — 12.7 TFLOP/s
 
@@ -569,7 +570,7 @@ for i < FM, j < FN: simdgroup_multiply_accumulate(acc[i][j], fa[i], fb[j], acc[i
 That's **1.7× Level 2** and 85% of the FP32 peak at N = 2048, even though the same
 ALUs do the arithmetic. Each element of a fragment load feeds eight
 multiply-adds instead of one, so far fewer instructions go to moving
-operands. It's the Metal analogue of what Level 8 did on NVIDIA: same
+operands: the F32 units are busy 80% of the time, against 47% in Level 2. It's the Metal analogue of what Level 8 did on NVIDIA: same
 math, less overhead around it.
 
 ### Level 4: threadgroup staging — 12.2 TFLOP/s, mostly slower
@@ -590,10 +591,12 @@ for each k0 step of 16:
 ```
 
 From N = 1024 to 4096 this is **2–10% slower** than Level 3: the GPU's
-caches were already serving the reuse between simdgroups, and the extra
-copy and barriers cost more than they save. It wins only at N = 8192,
-**11.6 against 6.2 TFLOP/s**, where the operands stop fitting in cache
-and Level 3 collapses. So this level is insurance for large matrices, not
+caches were already serving the reuse between simdgroups (Level 3's
+device loads hit L1 60% of the time), and the extra copy and barriers cost
+more than they save. It wins only at N = 8192, **11.6 against 6.2
+TFLOP/s**. There Level 3's L1 hit rate drops to 48%, its DRAM reads rise
+from 226 to 396 GB/s and its F32 units fall from 80% to 42% busy, while
+Level 4 stays at 72%. So this level is insurance for large matrices, not
 a speed-up.
 
 ### Level 5: fp16 inputs — 13.7 TFLOP/s
@@ -610,20 +613,23 @@ the peak.
 
 ![Metal GEMM levels at N = 4096 against the measured peak](assets/metal-ladder.svg)
 
-| Level | Kernel | N = 256 | 1024 | 2048 | 4096 | 8192 |
-|--:|---|--:|--:|--:|--:|--:|
-| 0 | naive | 0.96 | 1.34 | 1.35 | 1.24 | 0.87 |
-| 1 | threadgroup tiles (32 × 32) | 1.51 | 2.38 | 2.43 | 2.42 | 2.36 |
-| 2 | register tile (8 × 4 per thread) | 1.24 | 6.37 | 7.35 | 7.56 | 7.62 |
-| 3 | simdgroup matrices | 2.07 | **10.98** | **12.65** | **12.74** | 6.22 |
-| 4 | + threadgroup staging | 1.50 | 9.89 | 12.36 | 12.22 | **11.57** |
-| 5 | + fp16 inputs | 1.63 | 10.73 | 13.37 | 13.66 | 13.56 |
-| ref | MPS, FP32 | 3.57 | 12.39 | 13.40 | 13.51 | 12.99 |
-| ref | MPS, fp16 inputs | 5.13 | 13.91 | 14.76 | 14.72 | 14.58 |
+| Level | Kernel | N = 256 | 1024 | 2048 | 4096 | 8192 | Occupancy | F32 busy | L1 hit rate |
+|--:|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| 0 | naive | 0.96 | 1.34 | 1.35 | 1.24 | 0.87 | 99% | 8% | 89% |
+| 1 | threadgroup tiles (32 × 32) | 1.51 | 2.38 | 2.43 | 2.42 | 2.36 | 94% | 15% | 1% |
+| 2 | register tile (8 × 4 per thread) | 1.24 | 6.37 | 7.35 | 7.56 | 7.62 | 27% | 47% | 2% |
+| 3 | simdgroup matrices | 2.07 | **10.98** | **12.65** | **12.74** | 6.22 | 26% | 80% | 60% |
+| 4 | + threadgroup staging | 1.50 | 9.89 | 12.36 | 12.22 | **11.57** | 26% | 75% | 4% |
+| 5 | + fp16 inputs | 1.63 | 10.73 | 13.37 | 13.66 | 13.56 | 26% | 84% | 31% |
+| ref | MPS, FP32 | 3.57 | 12.39 | 13.40 | 13.51 | 12.99 | 28% | 84% | 66% |
+| ref | MPS, fp16 inputs | 5.13 | 13.91 | 14.76 | 14.72 | 14.58 | | | |
 
 TFLOP/s, median of three sessions ([report][metal-report],
-[benchmarks.md][bench-metal-md]). Best FP32 kernel
-per column in bold. The tile sweep behind each default is in
+[benchmarks.md][bench-metal-md]). Best FP32 kernel per column in bold.
+Counters at N = 4096 from Instruments ([data][metal-counters]): kernel
+occupancy, the time the F32 units are busy (of 40 × 128 lanes at 1578
+MHz, so it tracks TFLOP/s ÷ 16.2), and the L1 hit rate of device-memory
+loads; loads from threadgroup memory don't go through it. The tile sweep behind each default is in
 [metal.md][metal-tiles].
 
 Against MPS, the best FP32 kernel reaches 94%, 94% and 89% at N = 2048,
@@ -680,9 +686,6 @@ accumulate instead of overwrite.
   chips will differ.
 - **The Metal numbers are for High Power mode on AC.** Other power
   states give lower rates.
-- **No Metal profiles yet.** Xcode's GPU tools report occupancy, limiters
-  and register use, but these runs only recorded timings, so the Metal
-  explanations are inferences from timing and tile sweeps.
 - **fp16 levels aren't FP32 GEMMs.** They round inputs to a 10-bit
   mantissa; compare them with each other and with the vendor fp16 rows.
 - **No autotuning.** Tiles come from one sweep per GPU
@@ -733,7 +736,7 @@ ncu --clock-control none -k regex:kernel_vectorized --launch-skip 1 --launch-cou
 # Apple
 sudo pmset -c powermode 2 && sudo -v                          # High Power mode, powermetrics
 python3 benchmarks/scripts/metal_session.py run                 # 3 sessions, clock-logged, ~35 min
-python3 benchmarks/scripts/metal_session.py capture             # Xcode GPU traces per level
+python3 benchmarks/scripts/metal_session.py counters            # Instruments GPU counters per level
 ```
 
 Kernels, in level order: [`src/cuda/gemm_kernels.cuh`][cu-kernels-main]
@@ -791,6 +794,7 @@ Kernels, in level order: [`src/cuda/gemm_kernels.cuh`][cu-kernels-main]
 [metal-report]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/metal-m4/session-2026-12-01/report.md
 [metal-clock]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/metal-m4/README.md#clock-and-power
 [m-session]: https://github.com/vdeviatkov/hpc-math-core/blob/main/benchmarks/scripts/metal_session.py
+[metal-counters]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/metal-m4/counters-2026-12-01/counters.md
 [metal-data]: https://github.com/vdeviatkov/hpc-math-core/tree/main/docs/experiments/metal-m4
 [metal-unroll]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/experiments/metal-m4/README.md#unrolling
 [bench-metal-md]: https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/benchmarks.md#apple-m4-max-gpu--metal

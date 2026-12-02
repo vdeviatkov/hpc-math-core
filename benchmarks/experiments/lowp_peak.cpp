@@ -113,7 +113,7 @@ struct NeonFmlaF32 {
 };
 #endif
 
-#if HPC_HAS_NEON && defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC) && defined(__ARM_FEATURE_FP16_FML)
+#if HPC_HAS_NEON && defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC)
 struct NeonFmlaF16 {
     static constexpr const char *isa = "neon", *name = "fmla_8h_f16";
     static constexpr int ops = 16;
@@ -124,6 +124,8 @@ struct NeonFmlaF16 {
     static Acc init(int n) { return vdupq_n_f16(float(n)); }
     static Acc step(Acc c, In x, In y) { return vfmaq_f16(c, x, y); }
 };
+#endif
+#if HPC_HAS_NEON && defined(__ARM_FEATURE_FP16_FML)
 struct NeonFmlal {
     static constexpr const char *isa = "neon", *name = "fmlal_f16_f32";
     static constexpr int ops = 8;
@@ -159,7 +161,7 @@ struct NeonBfmmla {
 };
 #endif
 
-#if HPC_HAS_NEON && defined(__ARM_FEATURE_DOTPROD) && defined(__ARM_FEATURE_MATMUL_INT8)
+#if HPC_HAS_NEON && defined(__ARM_FEATURE_DOTPROD)
 struct NeonSdot {
     static constexpr const char *isa = "neon", *name = "sdot";
     static constexpr int ops = 32;
@@ -170,6 +172,8 @@ struct NeonSdot {
     static Acc init(int n) { return vdupq_n_s32(n); }
     static Acc step(Acc c, In x, In y) { return vdotq_s32(c, x, y); }
 };
+#endif
+#if HPC_HAS_NEON && defined(__ARM_FEATURE_MATMUL_INT8)
 struct NeonSmmla {
     static constexpr const char *isa = "neon", *name = "smmla";
     static constexpr int ops = 64;
@@ -281,16 +285,20 @@ int main() {
 #if HPC_HAS_NEON
     sweep<NeonFmlaF32, 1, 8, 16>();
 #endif
-#if HPC_HAS_NEON && defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC) && defined(__ARM_FEATURE_FP16_FML)
+#if HPC_HAS_NEON && defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC)
     sweep<NeonFmlaF16, 1, 8, 16>();
+#endif
+#if HPC_HAS_NEON && defined(__ARM_FEATURE_FP16_FML)
     sweep<NeonFmlal, 1, 8, 16>();
 #endif
 #if HPC_HAS_NEON && defined(__ARM_FEATURE_BF16_VECTOR_ARITHMETIC)
     sweep<NeonBfdot, 1, 8, 16>();
     sweep<NeonBfmmla, 1, 8, 16>();
 #endif
-#if HPC_HAS_NEON && defined(__ARM_FEATURE_DOTPROD) && defined(__ARM_FEATURE_MATMUL_INT8)
+#if HPC_HAS_NEON && defined(__ARM_FEATURE_DOTPROD)
     sweep<NeonSdot, 1, 8, 16>();
+#endif
+#if HPC_HAS_NEON && defined(__ARM_FEATURE_MATMUL_INT8)
     sweep<NeonSmmla, 1, 8, 16>();
 #endif
 #if defined(__AVX512F__)
