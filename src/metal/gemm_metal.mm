@@ -5,6 +5,12 @@
 // kMetalSource (hpc_metal_source.inc). Buffers use shared storage: on Apple
 // silicon the CPU and GPU address the same memory, so set_inputs and
 // get_output are plain memcpys and nothing is copied at dispatch time.
+//
+// Profiling: with HPC_METAL_CAPTURE=<file>.gputrace and MTL_CAPTURE_ENABLED=1
+// in the environment, the process's first GEMM command buffer is written as
+// a GPU trace for Xcode's profiler (occupancy, limiters, register and spill
+// statistics). benchmarks/scripts/metal_session.py's `capture` command sets
+// both and runs one benchmark per level.
 
 #include "gemm/metal.hpp"
 
@@ -12,6 +18,7 @@
 #import <Metal/Metal.h>
 #import <MetalPerformanceShaders/MetalPerformanceShaders.h>
 
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -144,6 +151,39 @@ Context& context() {
     return ctx;
 }
 
+/// One-shot GPU capture of the first command buffer, when HPC_METAL_CAPTURE
+/// names an output file (see the top of this file).
+struct Capture {
+    const char* path = std::getenv("HPC_METAL_CAPTURE");
+    bool active      = false;
+};
+
+Capture& capture() {
+    static Capture c;
+    return c;
+}
+
+/// A new command buffer on the context's queue; starts the pending capture.
+id<MTLCommandBuffer> new_command_buffer(Context& ctx) {
+    Capture& cap = capture();
+    if (cap.path) {
+        const char* path = cap.path;
+        cap.path         = nullptr;  // once per process
+        MTLCaptureManager* mgr = [MTLCaptureManager sharedCaptureManager];
+        if (![mgr supportsDestination:MTLCaptureDestinationGPUTraceDocument])
+            fail("GPU trace capture unavailable: set MTL_CAPTURE_ENABLED=1");
+        MTLCaptureDescriptor* desc = [MTLCaptureDescriptor new];
+        desc.captureObject         = ctx.queue;
+        desc.destination           = MTLCaptureDestinationGPUTraceDocument;
+        desc.outputURL             = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
+        NSError* error             = nil;
+        if (![mgr startCaptureWithDescriptor:desc error:&error])
+            fail(std::string("starting GPU capture to ") + path, error);
+        cap.active = true;
+    }
+    return [ctx.queue commandBuffer];
+}
+
 /// The GEMM shape as the kernels read it (gemm.metal's Dims).
 struct Dims {
     uint32_t M, K, N;
@@ -153,6 +193,10 @@ struct Dims {
 double gpu_seconds(id<MTLCommandBuffer> cb) {
     [cb commit];
     [cb waitUntilCompleted];
+    if (Capture& cap = capture(); cap.active) {
+        [[MTLCaptureManager sharedCaptureManager] stopCapture];
+        cap.active = false;
+    }
     if (cb.status == MTLCommandBufferStatusError)
         fail("command buffer", cb.error);
     return cb.GPUEndTime - cb.GPUStartTime;
@@ -231,7 +275,7 @@ struct MetalGemm::Impl {
         }
         if (group.width * group.height > pso.maxTotalThreadsPerThreadgroup)
             fail(name + " needs more threads per threadgroup than the pipeline allows");
-        id<MTLCommandBuffer> cb = [ctx.queue commandBuffer];
+        id<MTLCommandBuffer> cb = new_command_buffer(ctx);
         id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
         [enc setComputePipelineState:pso];
         [enc setBuffer:(f16 ? A16 : A) offset:0 atIndex:0];
@@ -271,7 +315,7 @@ struct MetalGemm::Impl {
         MPSMatrix* a = [[MPSMatrix alloc] initWithBuffer:(f16 ? A16 : A) descriptor:desc(M, K, size, in)];
         MPSMatrix* b = [[MPSMatrix alloc] initWithBuffer:(f16 ? B16 : B) descriptor:desc(K, N, size, in)];
         MPSMatrix* c = [[MPSMatrix alloc] initWithBuffer:C descriptor:desc(M, N, 4, MPSDataTypeFloat32)];
-        id<MTLCommandBuffer> cb = [ctx.queue commandBuffer];
+        id<MTLCommandBuffer> cb = new_command_buffer(ctx);
         for (int r = 0; r < reps; ++r)
             [op encodeToCommandBuffer:cb leftMatrix:a rightMatrix:b resultMatrix:c];
         return gpu_seconds(cb) * 1e3 / reps;
@@ -364,7 +408,7 @@ double metal_fma_peak_gflops(bool f16) {
         id<MTLBuffer> out = [ctx.device newBufferWithLength:threads * 4 options:MTLResourceStorageModeShared];
         double best = 0.0;
         for (int run = 0; run < 11; ++run) {
-            id<MTLCommandBuffer> cb = [ctx.queue commandBuffer];
+            id<MTLCommandBuffer> cb = new_command_buffer(ctx);
             id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
             [enc setComputePipelineState:pso];
             [enc setBuffer:out offset:0 atIndex:0];

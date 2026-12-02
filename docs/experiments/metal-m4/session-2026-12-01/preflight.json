@@ -1,0 +1,30 @@
+[
+ {
+  "ok": true,
+  "check": "power source: AC Power (need AC Power)"
+ },
+ {
+  "ok": true,
+  "check": "Low Power Mode on AC: off"
+ },
+ {
+  "ok": true,
+  "check": "AC powermode: 2 (need 2, High Power: `sudo pmset -c powermode 2`)"
+ },
+ {
+  "ok": true,
+  "check": "1-minute load average: 11.84 (need <= 12.0)"
+ },
+ {
+  "ok": true,
+  "check": "thermal warning: none"
+ },
+ {
+  "ok": true,
+  "check": "sudo for powermetrics: cached"
+ },
+ {
+  "ok": true,
+  "check": "benchmark binary: /Users/vdeviatkov/Documents/hpc-math-core/build/benchmarks/bench_gemm_metal"
+ }
+]

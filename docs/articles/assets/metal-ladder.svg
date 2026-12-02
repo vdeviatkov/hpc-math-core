@@ -23,29 +23,29 @@
 <path d="M 930.0 92 V 356" stroke="#dce2e8"/>
 <text x="930.0" y="376" font-size="12" text-anchor="middle">16</text>
 <text x="238" y="120" font-size="14" text-anchor="end">0  naive</text>
-<rect x="250" y="106" width="52.8" height="20" fill="#245ea8"/>
-<text x="310.78499999999997" y="121" font-size="13" text-anchor="start">1.2</text>
+<rect x="250" y="106" width="52.7" height="20" fill="#245ea8"/>
+<text x="310.7425" y="121" font-size="13" text-anchor="start">1.2</text>
 <text x="238" y="152" font-size="14" text-anchor="end">1  threadgroup tiles</text>
 <rect x="250" y="138" width="102.8" height="20" fill="#245ea8"/>
-<text x="360.765" y="153" font-size="13" text-anchor="start">2.4</text>
+<text x="360.8075" y="153" font-size="13" text-anchor="start">2.4</text>
 <text x="238" y="184" font-size="14" text-anchor="end">2  register tile</text>
-<rect x="250" y="170" width="320.7" height="20" fill="#245ea8"/>
-<text x="578.7475" y="185" font-size="13" text-anchor="start">7.5</text>
+<rect x="250" y="170" width="321.2" height="20" fill="#245ea8"/>
+<text x="579.2149999999999" y="185" font-size="13" text-anchor="start">7.6</text>
 <text x="238" y="216" font-size="14" text-anchor="end">3  simdgroup matrices</text>
-<rect x="250" y="202" width="525.0" height="20" fill="#be4d14"/>
-<text x="783.045" y="217" font-size="13" text-anchor="start">12.4</text>
+<rect x="250" y="202" width="541.3" height="20" fill="#be4d14"/>
+<text x="799.28" y="217" font-size="13" text-anchor="start">12.7</text>
 <text x="238" y="248" font-size="14" text-anchor="end">4  + threadgroup staging</text>
-<rect x="250" y="234" width="503.3" height="20" fill="#be4d14"/>
-<text x="761.2850000000001" y="249" font-size="13" text-anchor="start">11.8</text>
+<rect x="250" y="234" width="519.2" height="20" fill="#be4d14"/>
+<text x="777.18" y="249" font-size="13" text-anchor="start">12.2</text>
 <text x="238" y="280" font-size="14" text-anchor="end">5  + fp16 inputs</text>
-<rect x="250" y="266" width="577.0" height="20" fill="#be4d14"/>
-<text x="835.0225" y="281" font-size="13" text-anchor="start">13.6</text>
+<rect x="250" y="266" width="580.5" height="20" fill="#be4d14"/>
+<text x="838.55" y="281" font-size="13" text-anchor="start">13.7</text>
 <text x="238" y="312" font-size="14" text-anchor="end">MPS</text>
-<rect x="250" y="298" width="555.3" height="20" fill="#8c96a3"/>
-<text x="813.3050000000001" y="313" font-size="13" text-anchor="start">13.1</text>
+<rect x="250" y="298" width="574.3" height="20" fill="#8c96a3"/>
+<text x="832.26" y="313" font-size="13" text-anchor="start">13.5</text>
 <text x="238" y="344" font-size="14" text-anchor="end">MPS fp16</text>
-<rect x="250" y="330" width="610.7" height="20" fill="#8c96a3"/>
-<text x="868.6825" y="345" font-size="13" text-anchor="start">14.4</text>
+<rect x="250" y="330" width="625.6" height="20" fill="#8c96a3"/>
+<text x="883.6425" y="345" font-size="13" text-anchor="start">14.7</text>
 <path d="M 883.25 92 V 356" stroke="#7a8794" stroke-dasharray="6 5"/>
 <text x="877.25" y="86" font-size="12" text-anchor="end">FP32 peak 14.9</text>
 <text x="590.0" y="401" font-size="14" text-anchor="middle">TFLOP/s</text>

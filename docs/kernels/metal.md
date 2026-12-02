@@ -70,9 +70,10 @@ level is the plain name; best of each level per column in bold.
 Level 1 is a separate interleaved run of its three sizes
 ([variants_level1.json](../experiments/metal-m4/variants_level1.json)).
 Variation: coefficient of variation up to 14% per row; load average 2–8
-during the run. Absolute GPU rates on this laptop vary by up to ~3×
-between runs ([metal-m4](../experiments/metal-m4/README.md#clock-and-power)),
-so compare rows of one run, not runs.
+during the run. The sweep predates the clock-logged
+[protocol](../experiments/metal-m4/README.md#measurement-protocol), under
+which runs on this laptop could differ by up to ~3×, so compare rows of
+this sweep with each other, not with other runs.
 The sweep is only valid with the tile loops fully unrolled: the Metal
 compiler leaves them rolled on its own, which puts the 32 × 32 kernels at
 1.2–2.0 TFLOP/s and makes 16 × 32 look 6–10× faster; `HPC_UNROLL`
@@ -87,8 +88,10 @@ compiler leaves them rolled on its own, which puts the 32 × 32 kernels at
   tile gives only 16 threadgroups for 40 GPU cores, and 4 × 4 (256 threads
   per threadgroup instead of 128) leads. Every pipeline reports the device
   maximum of 1,024 threads per threadgroup (`MetalMaxThreads`), so the
-  8 × 8 variants are not limited by threads per threadgroup; Metal exposes
-  no register count or occupancy counter to show what else limits them.
+  8 × 8 variants are not limited by threads per threadgroup; register
+  pressure is the likely limit, but no Xcode GPU profile (occupancy,
+  register and spill statistics) was captured to confirm it; the Metal API
+  the benchmark uses reports only timestamps.
 - **Levels 3–5: 32 × 32 per simdgroup, 2 × 2 simdgroups, BK = 16.** At
   N = 2048 and 4096, where the GPU is full, the default is the best or
   within 2% of it in Level 3, and within the run's variation in Levels 4–5
@@ -99,10 +102,11 @@ compiler leaves them rolled on its own, which puts the 32 × 32 kernels at
 
 ## How far the kernels get
 
-Measured FMA peak, 2026-11-25: 14.9 TFLOP/s FP32 and 15.8 fp16: fp16 runs
-at the FP32 rate, and simdgroup matrices run on the ordinary FP32 ALUs
-(the M4's GPU has no separate matrix unit). With the measured tiles,
-Level 3 at N = 2048 reaches 12.3 TFLOP/s, 83% of that peak, and the best
-f32 kernel reaches 91–95% of MPS (`MPSMatrixMultiplication`) from
-N = 2048 to 8192. All levels and MPS:
+Measured FMA peak, 2026-12-01: 14.9 TFLOP/s FP32 and 15.8 fp16 at the
+top GPU clock (1578 MHz): fp16 runs at the FP32 rate, and simdgroup
+matrices run on the ordinary FP32 ALUs (the M4's GPU has no separate
+matrix unit). With the measured tiles, Level 3 at N = 4096 reaches 12.7
+TFLOP/s, 86% of that peak, and the best f32 kernel reaches 89–94% of MPS
+(`MPSMatrixMultiplication`) from N = 2048 to 8192
+([session-2026-12-01](../experiments/metal-m4/session-2026-12-01/report.md)). All levels and MPS:
 [benchmarks.md](../benchmarks.md#apple-m4-max-gpu--metal).

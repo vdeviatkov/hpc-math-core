@@ -1,0 +1,56 @@
+{
+  "context": {
+    "date": "2026-12-01T17:38:25-08:00",
+    "host_name": "Vladyslavs-MacBook-Pro.local",
+    "executable": "/Users/vdeviatkov/Documents/hpc-math-core/build/benchmarks/bench_gemm_metal",
+    "num_cpus": 16,
+    "mhz_per_cpu": 24,
+    "cpu_scaling_enabled": false,
+    "caches": [
+      {
+        "type": "Data",
+        "level": 1,
+        "size": 65536,
+        "num_sharing": 0
+      },
+      {
+        "type": "Instruction",
+        "level": 1,
+        "size": 131072,
+        "num_sharing": 0
+      },
+      {
+        "type": "Unified",
+        "level": 2,
+        "size": 4194304,
+        "num_sharing": 1
+      }
+    ],
+    "load_avg": [11.3735,9.45752,9.30664],
+    "library_version": "v1.9.1",
+    "library_build_type": "release",
+    "json_schema_version": 1,
+    "metal_device": "Apple M4 Max"
+  },
+  "benchmarks": [
+    {
+      "name": "MetalMps/f32/N=4096/manual_time",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "MetalMps/f32/N=4096/manual_time",
+      "run_type": "iteration",
+      "repetitions": 1,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 8126,
+      "real_time": 1.2058027624158331e+01,
+      "cpu_time": 5.7170317499384692e-02,
+      "time_unit": "ms",
+      "GFLOP/s": 1.1398128927540373e+13,
+      "precision": 3.2000000000000000e+01,
+      "reps": 1.0000000000000000e+00,
+      "t_begin": 1.7961755175997639e+09,
+      "t_end": 1.7961756175040290e+09
+    }
+  ]
+}

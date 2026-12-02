@@ -52,9 +52,9 @@ FP32 throughput at a small and a large size: N = 256 and 4096 on the CPU, N = 10
 | cuBLAS SGEMM (reference) ² | NVIDIA RTX 5080 | 60.9 | 26.5 (43%) | 38.7 (64%) |
 | CUDA, Tensor Cores (`gemm_cuda_tma`, Level 8) ² ³ | NVIDIA RTX 5080 | 124.7 | 72.7 (58%) | **117.6 (94%)** |
 | cuBLAS dense FP16 (reference) ² ³ | NVIDIA RTX 5080 | 124.7 | 83.7 (67%) | 118.3 (95%) |
-| Metal, simdgroup matrices (`MetalSimdTg`) ⁸ | Apple M4 Max GPU | 14.9 | 9.9 (66%) | 11.4 (76%) |
-| Metal, fp16 inputs (`MetalSimdTgF16`) ⁸ | Apple M4 Max GPU | 14.9 | 10.7 (72%) | 13.5 (91%) |
-| MPS reference (`MetalMps` / `MetalMpsF16`) ⁸ | Apple M4 Max GPU | 14.9 | 12.4 / 13.8 (83% / 93%) | 12.6 / 13.8 (84% / 93%) |
+| Metal, simdgroup matrices (`MetalSimdTg`) ⁸ | Apple M4 Max GPU | 14.9 | 9.9 (67%) | 11.6 (78%) |
+| Metal, fp16 inputs (`MetalSimdTgF16`) ⁸ | Apple M4 Max GPU | 14.9 | 10.7 (72%) | 13.6 (91%) |
+| MPS reference (`MetalMps` / `MetalMpsF16`) ⁸ | Apple M4 Max GPU | 14.9 | 12.4 / 13.9 (83% / 94%) | 13.0 / 14.6 (87% / 98%) |
 
 Small matrices favour the CPU's vector units: at N = 256 one core's SIMD kernels already run at 84–93% of peak, while the work is too little to fill a matrix unit. At N = 4096 the matrix units lead, and packing B keeps the SIMD kernels at 84–91%. The GPUs need N = 8192 to approach their peaks.
 
@@ -62,10 +62,10 @@ Small matrices favour the CPU's vector units: at N = 256 one core's SIMD kernels
 ² GPU time of the GEMM alone, data already on the GPU (as the CPU rows measure the multiplication alone). At N = 16384, the largest size measured: 28.5 (`gemm_cuda_vectorized`), 38.9 (cuBLAS SGEMM), 120.3 (`gemm_cuda_tma`, 96%) and 121.2 TFLOP/s (cuBLAS FP16); tile sizes from a sweep of every level ([docs/kernels/cuda.md](kernels/cuda.md); [§ CUDA](#nvidia-rtx-5080--cuda)).
 ³ fp16 inputs, fp32 accumulate; `gemm_cuda_tma` reaches 99% of cuBLAS FP16 on the same GPU at N = 8192 and 16384 (Level 7, `gemm_cuda_wmma_pipelined`: 107.9 TFLOP/s at N = 8192, 91%; 87% at N = 16384).
 ⁴ Default register tiles (NEON 6×4, AVX2 6×2, AVX-512 8×3) and cache blocks; blocked and packed of each ISA measured in the same session (medians of 3 on Zen 5 and 5 on M4, [packed-b](experiments/packed-b/README.md)). Blocked reads B in place and is fastest at small N; packed copies each block of B into contiguous strips (GotoBLAS order) and stays flat from N = 1024 up, where B's power-of-two row strides cost the blocked kernels up to 38% (AVX2). The copy costs 5–13% at N = 64. The best shape in the full sweeps reaches 331 GFLOP/s (91%) on AVX-512, the 14×2 tile at N = 256 ([docs/kernels](kernels/README.md)).
-⁵ Peak = execution units × lanes × 2 flops per FMA × the clock measured during that row's runs. M4 Max P-core: 4 FMA pipes × 128-bit; ~4.05 GHz (3.96–4.13, moving with background load) in the scalar run → ~130 GFLOP/s, 4.49 GHz in the NEON run → 144. Zen 5: 2 FMA pipes × 256-bit (AVX2) or × 512-bit (AVX-512) at 5.71 GHz → 183 / 365. M4 Max SME2: 1 `FMOPA` per cycle, 512 flops, per unit → 1.96 TFLOP/s, 3.93 for both units ⁶. RTX 5080: 84 SMs × 128 FP32 lanes at 2.83–2.90 GHz → 60.9 TFLOP/s; Tensor Cores 84 SMs × 512 fp16 → fp32 flops per cycle at 2.90 GHz → 124.7, the rate the `mma.sync` microbenchmark implies. M4 Max GPU (40 cores): 14.2 TFLOP/s measured FMA peak in the same run; fp16 inputs run at the f32 rate. The microbenchmarks reach 98–100% of these figures ([cpu-simd](experiments/cpu-simd/README.md), [GPU article](articles/gpu-gemm.md)).
+⁵ Peak = execution units × lanes × 2 flops per FMA × the clock measured during that row's runs. M4 Max P-core: 4 FMA pipes × 128-bit; ~4.05 GHz (3.96–4.13, moving with background load) in the scalar run → ~130 GFLOP/s, 4.49 GHz in the NEON run → 144. Zen 5: 2 FMA pipes × 256-bit (AVX2) or × 512-bit (AVX-512) at 5.71 GHz → 183 / 365. M4 Max SME2: 1 `FMOPA` per cycle, 512 flops, per unit → 1.96 TFLOP/s, 3.93 for both units ⁶. RTX 5080: 84 SMs × 128 FP32 lanes at 2.83–2.90 GHz → 60.9 TFLOP/s; Tensor Cores 84 SMs × 512 fp16 → fp32 flops per cycle at 2.90 GHz → 124.7, the rate the `mma.sync` microbenchmark implies. M4 Max GPU (40 cores): 14.9 TFLOP/s measured FMA peak in the same session, at the GPU's top clock of 1578 MHz (logged with `powermetrics`), which is 92% of 40 cores × 128 lanes × 2 × 1.578 GHz = 16.2; fp16 inputs run at the f32 rate (15.8, 98%). The CPU and CUDA microbenchmarks reach 98–100% of these figures ([cpu-simd](experiments/cpu-simd/README.md), [GPU article](articles/gpu-gemm.md)).
 ⁶ Apple publishes no figures for its matrix unit. These are measured: `FMOPA` issues once per cycle with four accumulator tiles, 512 FP32 flops each ([part 2](articles/sme2-gemm.md)); `gemm_amx` runs on both P-clusters' units. The `gemm_sme` row peaks at 1.63 TFLOP/s at N = 4000.
 ⁷ Wall-clock time, 8 threads; 110% of Accelerate with all cores at N=4096, 87% at N=1024 ([§ Several SME units](#several-sme-units-gemm_sme_mt)). Below N ≈ 512 creating 8 threads per call costs more than it saves.
-⁸ GPU time of the GEMM alone, median of 5 in one run; best figures 12.1 (`MetalSimdTg`, N = 2048), 13.6 (`MetalSimdTgF16`, N = 4096) and 13.1 / 14.4 TFLOP/s (MPS / MPS fp16). The M4 Max GPU's sustained rate varies by up to ~3× between runs on the recording laptop while its register-only FMA peak stayed at 14.2–14.9 TFLOP/s; compare these rows with each other, not across runs ([§ Metal](#apple-m4-max-gpu--metal)).
+⁸ GPU time of the GEMM alone; median of 3 sessions of 10 interleaved repetitions, High Power mode on AC, GPU clock logged; session medians agree within 4.1%. Best figures 12.4 (`MetalSimdTg`, N = 2048), 13.7 (`MetalSimdTgF16`, N = 4096) and 13.5 / 14.8 TFLOP/s (MPS / MPS fp16) ([§ Metal](#apple-m4-max-gpu--metal)).
 
 Low precision at the same sizes as above: N = 256 and 4096 on the CPU, N = 1024 and 8192 on the GPU. A multiply-add counts as 2 operations, so for bf16 GOP/s equal GFLOP/s ([article 5](articles/lowp-gemm.md)):
 
@@ -636,8 +636,8 @@ are possible experiments, not measured fixes for the remaining gap.
 
 > **Machine:** Apple M4 Max, 40-core GPU, macOS 26.3.1, Apple Clang 17, Metal shaders compiled at run time with fast math
 > **Build:** default (`HPC_ENABLE_METAL` is on on Apple); `cmake -B build -DCMAKE_BUILD_TYPE=Release`
-> **Command:** `./build/benchmarks/bench_gemm_metal --benchmark_repetitions=5 --benchmark_min_time=1s --benchmark_enable_random_interleaving=true --benchmark_report_aggregates_only=true`
-> **Conditions:** AC power, load average 0.8–4. Median of 5 interleaved repetitions; cv up to 9% per row. Data: [metal-m4/bench_gemm_metal.json](experiments/metal-m4/bench_gemm_metal.json); method: [experiments/metal-m4](experiments/metal-m4/README.md)
+> **Command:** `python3 benchmarks/scripts/metal_session.py run --max-load 12` (3 sessions × 10 interleaved repetitions of `bench_gemm_metal`, `--benchmark_min_time=1s`, after a 60 s warm-up)
+> **Conditions:** 2026-12-01, AC power, High Power mode, load average 1.3–11.8 (background CPU work), GPU clock, power and thermal pressure logged with `powermetrics` every 200 ms. Median of the 3 session medians; session medians agree within 4.1% for every row, CV within a session up to 4.9%. Data: [metal-m4/session-2026-12-01](experiments/metal-m4/session-2026-12-01/report.md); method: [experiments/metal-m4](experiments/metal-m4/README.md#measurement-protocol)
 
 What each level adds: [src/gemm/metal.hpp](../src/gemm/metal.hpp). Apple
 GPUs have no FP64, so every row is f32 in and out; the F16 rows multiply
@@ -648,33 +648,36 @@ buffer's start and end timestamps. Each command buffer holds enough GEMMs
 to last ≥ ~5 ms (93–256 at N=256), since at small N one GEMM is shorter than the
 command buffer's fixed cost.
 
-**Read across rows, not across runs.** On this laptop the absolute GPU
-rate varies by up to ~3× between runs (`MetalMps` f32 at N=4096: 13.1
-TFLOP/s in this run, as low as 4.5 in others), while the register-only FMA
-peak stays at 14.2–14.9
+**Clock and power.** In High Power mode the GPU held its top clock, 1578
+MHz, in 82% of busy samples and fell below 1500 MHz in 5%: short dips under
+its power limit (median 54 W, 95th percentile 72 W). Those dips widen a
+row's spread within a session but not its median. Earlier runs without
+the protocol (no clock log, power mode not recorded) came out up to ~3× lower
+(`MetalMps` f32 at N = 4096 as low as 4.5 TFLOP/s); the previous published
+run ([bench_gemm_metal.json](experiments/metal-m4/bench_gemm_metal.json))
+agrees with this one within 1–6%
 ([the data README](experiments/metal-m4/README.md#clock-and-power)).
-The rows below come from one run, interleaved, so they compare fairly with
-each other.
 
 ### GFLOP/s by kernel and size
 
 | Level | Kernel | N=256 | N=1024 | N=2048 | N=4096 | N=8192 |
 |--:|---|--:|--:|--:|--:|--:|
-| 0 | `MetalNaive` | 961 | 1,337 | 1,350 | 1,242 | 866 |
-| 1 | `MetalTiled` (32 × 32) | 1,494 | 2,353 | 2,429 | 2,418 | 2,341 |
-| 2 | `MetalRegTile` | 1,241 | 6,369 | 7,349 | 7,547 | 7,446 |
-| 3 | `MetalSimd` | 2,058 | 10,977 | 12,347 | 12,354 | 6,065 |
-| 4 | `MetalSimdTg` | 1,497 | 9,875 | 12,129 | 11,842 | 11,381 |
-| 5 | `MetalSimdTgF16` (fp16 in) | 1,614 | 10,717 | 13,376 | 13,577 | 13,503 |
-| ref | `MetalMps` (MPSMatrixMultiplication) | 3,540 | 12,373 | 13,042 | 13,066 | 12,558 |
-| ref | `MetalMpsF16` (fp16 in, fp32 out) | 5,113 | **13,766** | **14,131** | **14,369** | **13,780** |
+| 0 | `MetalNaive` | 963 | 1,338 | 1,349 | 1,241 | 865 |
+| 1 | `MetalTiled` (32 × 32) | 1,511 | 2,377 | 2,428 | 2,419 | 2,361 |
+| 2 | `MetalRegTile` | 1,240 | 6,367 | 7,349 | 7,558 | 7,615 |
+| 3 | `MetalSimd` | 2,067 | 10,981 | 12,651 | 12,736 | 6,224 |
+| 4 | `MetalSimdTg` | 1,498 | 9,889 | 12,355 | 12,216 | 11,566 |
+| 5 | `MetalSimdTgF16` (fp16 in) | 1,626 | 10,725 | 13,365 | 13,660 | 13,561 |
+| ref | `MetalMps` (MPSMatrixMultiplication) | 3,570 | 12,387 | 13,404 | 13,512 | 12,986 |
+| ref | `MetalMpsF16` (fp16 in, fp32 out) | 5,129 | **13,905** | **14,761** | **14,721** | **14,581** |
 
-Measured FMA peak in the same run: **14.9 TFLOP/s f32** (40 cores × 128
-lanes × 2 at ~1.45 GHz) and 15.8 f16: fp16 FMA runs at the f32 rate.
+Measured FMA peak in the same session: **14.9 TFLOP/s f32** and 15.8 f16,
+both at the top GPU clock of 1578 MHz: 92% and 98% of 40 cores × 128
+lanes × 2 × 1.578 GHz = 16.2 TFLOP/s. fp16 FMA runs at the f32 rate.
 
 - Level by level at N=2048: tiling in threadgroup memory 1.8×, the register
   tile 3.0× on top (8×4 outputs per thread), and simdgroup matrices another
-  1.7×, to 83% of the f32 peak (`MetalSimd`, 12.3 TFLOP/s). The register
+  1.7×, to 85% of the f32 peak (`MetalSimd`, 12.7 TFLOP/s). The register
   tile is the largest single step, as Level 2 is on the RTX 5080.
 - Simdgroup matrices give 1.7× over the best SIMT kernel although on M1–M4
   they run on the same FP32 ALUs: there is no separate matrix unit (fp16 FMA
@@ -683,15 +686,15 @@ lanes × 2 at ~1.45 GHz) and 15.8 f16: fp16 FMA runs at the f32 rate.
 - Staging A and B in threadgroup memory (Level 4) is 2–10% slower than
   loading fragments straight from device memory (Level 3) from N=1024 to
   4096; the GPU's caches already serve the reuse between simdgroups. It
-  wins at N=8192 (11.4 against 6.1 TFLOP/s), where the operands no longer
+  wins at N=8192 (11.6 against 6.2 TFLOP/s), where the operands no longer
   stay cached.
-- fp16 inputs (Level 5) gain 10–19% over Level 4 from N=2048, from halving
+- fp16 inputs (Level 5) gain 8–17% over Level 4 from N=2048, from halving
   the bytes moved, not from faster arithmetic.
-- Against MPS: the best f32-input kernel reaches 95% / 95% / 91% of
-  `MetalMps` at N = 2048 / 4096 / 8192; Level 5 (fp16 inputs) 103–108% of
-  `MetalMps` and 94–98% of `MetalMpsF16`. MPS with fp16 inputs is the
-  fastest row, 14.4 TFLOP/s at N=4096, 97% of the peak measured in the same
-  run.
+- Against MPS: the best f32-input kernel reaches 94% / 94% / 89% of
+  `MetalMps` at N = 2048 / 4096 / 8192; Level 5 (fp16 inputs) 100–104% of
+  `MetalMps` and 91–93% of `MetalMpsF16`. MPS with fp16 inputs is the
+  fastest row, 14.8 TFLOP/s at N=2048, 99% of the peak measured in the same
+  session.
 - At N=256, MPS is 1.7–3.7× faster than every hand-written level: a 64×64
   tile gives 16 threadgroups for 40 GPU cores.
 

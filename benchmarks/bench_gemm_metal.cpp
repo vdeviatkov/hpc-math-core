@@ -16,6 +16,10 @@
  *
  * The "precision" counter is the bits of the multiply inputs (16 for the
  * F16 rows, which accumulate in fp32); "reps" the GEMMs per command buffer.
+ * "t_begin" and "t_end" are the wall-clock bounds of the timed loop, in
+ * seconds since the Unix epoch, so each repetition can be matched with GPU
+ * clock and power samples logged alongside the run
+ * (benchmarks/scripts/metal_session.py).
  *
  * MetalVariant/<function>/N=<N> rows run the tile variants of Levels 2-5
  * (metal_kernel_variants); MetalFmaPeak/<f32|f16> measures the arithmetic
@@ -29,6 +33,7 @@
 #include <benchmark/benchmark.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <functional>
@@ -44,6 +49,17 @@ void fill_random(hpc::Matrix<float>& M, unsigned seed) {
     std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
     for (std::size_t i = 0; i < M.size(); ++i)
         M.data()[i] = dist(rng);
+}
+
+/// Wall-clock time in seconds since the Unix epoch.
+double unix_seconds() {
+    return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+/// Record the timed loop's wall-clock bounds as the t_begin / t_end counters.
+void set_window(benchmark::State& state, double begin) {
+    state.counters["t_begin"] = begin;
+    state.counters["t_end"]   = unix_seconds();
 }
 
 bool skip(benchmark::State& state) {
@@ -71,8 +87,10 @@ void add(const std::string& name, std::function<double(MetalGemm&, int)> run, in
             // One iteration is one command buffer of `reps` GEMMs: its time is
             // reported whole and the flop count scaled to match, so GFLOP/s is
             // per GEMM while Google Benchmark's own time column is per batch.
+            const double begin = unix_seconds();
             for (auto _ : state)
                 state.SetIterationTime(run(g, reps) * reps / 1e3);
+            set_window(state, begin);
             const double flops        = 2.0 * double(n) * double(n) * double(n) * reps;
             state.counters["GFLOP/s"] = benchmark::Counter(flops, benchmark::Counter::kIsIterationInvariantRate,
                                                            benchmark::Counter::OneK::kIs1000);
@@ -119,9 +137,11 @@ void register_all() {
                                      [f16](benchmark::State& state) {
                                          if (skip(state))
                                              return;
-                                         double gflops = 0.0;
+                                         double gflops      = 0.0;
+                                         const double begin = unix_seconds();
                                          for (auto _ : state)
                                              gflops = metal_fma_peak_gflops(f16);
+                                         set_window(state, begin);
                                          state.counters["GFLOP/s"] = gflops;
                                      })
             ->Iterations(1)

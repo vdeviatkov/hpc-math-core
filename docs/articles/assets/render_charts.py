@@ -6,7 +6,7 @@ Apple M4 Max, median of 3 interleaved repetitions. The strip-height chart
 reads the raw samples in docs/experiments/sme-b-stride/height.csv, and the
 ladder chart sme2-ladder.csv (docs/benchmarks.md, "The four SME steps").
 metal-ladder.csv holds the N = 4096 column of docs/benchmarks.md,
-section "Apple M4 Max GPU — Metal" (bench_gemm_metal.json).
+section "Apple M4 Max GPU — Metal" (experiments/metal-m4/session-2026-12-01).
 lowp-peaks.csv holds the "× FP32" ratios of part 5's peak table
 (docs/experiments/lowp: lowp_peak_*.csv, cuda_peak_sm120a.csv).
 

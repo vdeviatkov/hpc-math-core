@@ -1,0 +1,31 @@
+date: 2026-12-01T17:38:22-08:00
+git: b0e6ffbe5e9b35d7feea89644728fd4c8a4b400f (dirty)
+model: Mac16,5
+chip: Apple M4 Max
+ProductName:		macOS
+ProductVersion:		26.3.1
+ProductVersionExtra:	(a)
+BuildVersion:		25D771280a
+power source: AC Power
+load average: 11.84 9.52 9.33
+arguments: benchmarks/scripts/metal_session.py run --max-load 12
+--- pmset -g
+System-wide power settings:
+Currently in use:
+ standby              1
+ Sleep On Power Button 1
+ hibernatefile        /var/vm/sleepimage
+ powernap             1
+ networkoversleep     0
+ disksleep            10
+ sleep                1 (sleep prevented by powerd, caffeinate, caffeinate)
+ hibernatemode        3
+ ttyskeepawake        1
+ displaysleep         10
+ tcpkeepalive         1
+ powermode            2
+ womp                 1
+--- pmset -g therm
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded

@@ -9,7 +9,8 @@ interface and level list: [`src/gemm/metal.hpp`](../../../src/gemm/metal.hpp).
 
 | File | Program | What it measures |
 |---|---|---|
-| [`bench_gemm_metal.json`](bench_gemm_metal.json), [`load.txt`](load.txt) | `bench_gemm_metal --benchmark_filter='^Metal(Naive\|Tiled\|RegTile\|Simd\|SimdTg\|SimdTgF16\|Mps\|MpsF16\|FmaPeak)/' --benchmark_repetitions=5 --benchmark_min_time=1s --benchmark_enable_random_interleaving=true` | every level at its default tile, MPS and the FMA peak, N = 256 … 8192; load average 0.8–4. The table in benchmarks.md |
+| [`session-2026-12-01/`](session-2026-12-01/report.md) | `metal_session.py run --max-load 12` ([protocol](#measurement-protocol)) | every level at its default tile, MPS and the FMA peak, N = 256 … 8192: 3 sessions × 10 interleaved repetitions, High Power mode, GPU clock / power / thermal pressure every 200 ms (`gpu_samples.csv`; the 80 MB raw `powermetrics` plist is not committed). **The table in benchmarks.md and the article.** `report.md` is the per-row result, `summary.json` the same with every session |
+| [`bench_gemm_metal.json`](bench_gemm_metal.json), [`load.txt`](load.txt) | `bench_gemm_metal --benchmark_filter='^Metal(Naive\|Tiled\|RegTile\|Simd\|SimdTg\|SimdTgF16\|Mps\|MpsF16\|FmaPeak)/' --benchmark_repetitions=5 --benchmark_min_time=1s --benchmark_enable_random_interleaving=true` | the previous run, before the protocol: same rows, median of 5, one run, no clock log; load average 0.8–4. Within 1–6% of session-2026-12-01 |
 | [`variants.json`](variants.json), [`variants_load.txt`](variants_load.txt) | `bench_gemm_metal --benchmark_filter='^(MetalVariant\|MetalMaxThreads\|MetalFmaPeak)/'`, same repetitions | every Level 1–5 tile variant, including Level 3's simdgroup arrangements (1 × 1 to 4 × 4), N = 256 … 4096; load average 2–8. `MetalMaxThreads` records each pipeline's maxTotalThreadsPerThreadgroup: 1,024 for every function |
 | [`variants_level1.json`](variants_level1.json), [`variants_level1_load.txt`](variants_level1_load.txt) | the Level 1 variants alone, interleaved | Level 1 at 8, 16 and 32 threads square |
 | [`session_a.json`](session_a.json), [`session_b.json`](session_b.json), [`session_log.txt`](session_log.txt) | the levels without variants, median of 3, before and after the PyTorch MPS and JAX-on-Metal rows of [frameworks-m4](../frameworks-m4/README.md) | one bracketed GPU session for the cross-framework comparison only; it ran throttled (see below) and is not comparable with the other files |
@@ -27,14 +28,65 @@ chains (2⁴⁰ flops, ~75 ms), best of 10 after a warm-up run.
 
 ## Clock and power
 
-Absolute GPU numbers on this laptop vary by up to ~3× between runs
-(`MetalMps` f32 at N=4096: 13.1 TFLOP/s in `bench_gemm_metal.json`, as low
-as 4.5 in other runs), while the register-only FMA peak stays at
-14.2–14.9 TFLOP/s. That pattern (fast when cold, slower under a sustained
-memory-heavy load, the low-power FMA loop unaffected) fits power limiting
-rather than another process using the GPU: `ioreg` showed the GPU idle
-between runs. No `sudo powermetrics` was available to read the GPU clock,
-so this is an inference. Compare rows within one file, not across files.
+Measured in [`session-2026-12-01`](session-2026-12-01/report.md), High
+Power mode on AC: the GPU's top DVFS state is 1578 MHz, and while it was
+busy it ran there in 82% of 200 ms samples, below 1500 MHz in 5% (lowest
+805). GPU power: median 54 W, 95th percentile 72 W, highest 86 W; Level 1
+draws the most (~70 W). Under a sustained memory-heavy GEMM the clock
+starts to drop within seconds (MPS at N = 4096: 1578 → ~1490 MHz after
+~4 s from cold), which is what the 60 s warm-up absorbs. Thermal pressure
+reached Moderate during sessions 2 and 3 (8% and 56% of samples), but
+repetitions run under Moderate were not slower than those under Nominal.
+
+So the clock dips are short and power-limited. They widen a row's CV (up
+to 4.9%) but not its median: the three session medians agree within 4.1%
+for every row. The FMA peak, 14.9 TFLOP/s, was measured at 1578 MHz, so it
+is 92% of the theoretical 40 × 128 × 2 × 1.578 GHz = 16.2 TFLOP/s (fp16:
+98%).
+
+Earlier runs without the protocol (no clock log, power mode not recorded) came out
+up to ~3× lower, `MetalMps` f32 at N = 4096 as low as 4.5 TFLOP/s; those
+were not kept. `session_a/b.json` are from such a throttled session.
+
+## Measurement protocol
+
+`session-2026-12-01` and all new Metal data are taken with
+[`benchmarks/scripts/metal_session.py`](../../../benchmarks/scripts/metal_session.py):
+
+```bash
+sudo pmset -c powermode 2        # High Power mode on AC (M4 Max)
+sudo -v                          # powermetrics runs as root
+python3 benchmarks/scripts/metal_session.py check   # preflight only
+python3 benchmarks/scripts/metal_session.py run     # ~35 min with the defaults
+```
+
+`run` checks AC power, High Power mode, load average (≤ 2) and thermal
+state; logs GPU clock, power and thermal pressure with `powermetrics`
+every 200 ms (the plist's `gpu.freq_hz` is in MHz despite its name);
+warms the GPU for 60 s; then runs 3 sessions of 10 randomly
+interleaved repetitions of every level, MPS and the FMA peak. Each
+repetition records its wall-clock window (`t_begin`, `t_end` counters), so
+it is matched with the clock samples taken while it ran.
+
+A run is **accepted** when it reproduces: at least 3 sessions with the
+clock logged, every row's session medians within 5% of each other, and no
+thermal pressure above Moderate. CV above 3% within a session, a GPU clock
+that moved more than 3% across a row's repetitions, and Moderate thermal
+pressure are reported as warnings (`--strict` rejects them too). The split
+comes from the first full session: the GPU's short power-limit dips (see
+[Clock and power](#clock-and-power)) widened CVs to 4.9% and moved
+per-repetition clocks by up to 18% without moving any row's median by
+more than 4.1% between sessions, and Moderate repetitions were not slower.
+`session-2026-12-01` passes with 3 sessions; it ran with `--max-load 12`
+because of background CPU load. `report.md` lists each row's clock next to
+the FMA peak's, so "% of peak" is read at a known clock. Output goes to
+`out/` (gitignored); accepted runs are copied here without the raw plist,
+and `metal_session.py analyze <dir>` re-checks them from `gpu_samples.csv`.
+
+`capture` writes an Xcode GPU trace (`.gputrace`, ~256 MB at N = 4096) of
+one GEMM per level, plus the 4 × 4 and 8 × 8 Level 2 variants, via
+`HPC_METAL_CAPTURE` in `gemm_metal.mm`. Open a trace in Xcode and profile
+it for per-pipeline occupancy, limiters and register and spill counts.
 
 ## Unrolling
 

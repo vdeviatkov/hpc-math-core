@@ -31,7 +31,7 @@ and AMD Zen 5), on Apple's SME2 matrix unit, and on two GPUs (NVIDIA with CUDA, 
    it. On Zen 5 the same effect costs 14–17%.
 4. **[Matrix multiplication on GPUs: CUDA on an RTX 5080, Metal on an M4 Max](articles/gpu-gemm.md)**
    — the same ladder on two GPUs: nine CUDA kernels from 3.7 to 120
-   TFLOP/s, matching cuBLAS, and six Metal kernels to 95% of MPS, with
+   TFLOP/s, matching cuBLAS, and six Metal kernels to 94% of MPS, with
    what carried over between them and what didn't.
 5. **[Matrix multiplication in bf16, fp16, INT8 and FP8](articles/lowp-gemm.md)**
    — the speed-up belongs to the instruction, not the bit count: from 0.53×
