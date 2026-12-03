@@ -117,6 +117,18 @@ GFLOP/s at N = 256) in the sweep. With its default cache block
 102.1 / 51.0 at N = 4096
 ([bench_m4_defaults.csv](../experiments/block-sweeps/bench_m4_defaults.csv)).
 
+## On a Cortex-A76
+
+The Raspberry Pi 5's Cortex-A76 has 2 FMA pipes instead of 4, and a
+chained accumulator is ready after 2 cycles, so 4 independent
+accumulators reach its peak of 38.4 GFLOP/s FP32 and 19.2 FP64
+(`fma_peak`). Accumulators no longer separate the shapes. In the same
+sweep (`gemm_simd_blocked<Q>`, M4 blocks), 6 × 4 is the best at N = 256
+FP32 and at N = 4096 in both types; 8 × 3 leads at N = 512–1024 by up to
+11%, and narrower tiles lead at N = 64. The A76 set keeps 6 × 4; with its
+own blocks it runs at 34.0 / 14.7 GFLOP/s at N = 64 (89% / 77%). Data:
+[experiments/pi5-neon](../experiments/pi5-neon/README.md#register-tile).
+
 ## Reproduce
 
 ```bash

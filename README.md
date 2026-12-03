@@ -21,6 +21,7 @@ compared with, in *italics*:
 | Family | Kernel | Hardware | Throughput | % of peak |
 |---|---|---|--:|--:|
 | ARM NEON, packed B | `gemm_simd_packed<Q>` | Apple M4 Max, 1 core | 121 GFLOP/s | 84% |
+| ARM NEON, packed B | `gemm_simd_packed<Q>` ¹ | Cortex-A76 (Raspberry Pi 5), 1 core | 28 GFLOP/s | 73% |
 | AVX2, packed B | `gemm_simd_packed<Ymm>` | AMD Zen 5, 1 core | 167 GFLOP/s | 91% |
 | AVX-512, packed B | `gemm_simd_packed<Zmm>` | AMD Zen 5, 1 core | 318 GFLOP/s | 87% |
 | ARM SME2, one unit | `gemm_sme` | Apple M4 Max, 1 core | 1.60 TFLOP/s | 82% |
@@ -32,6 +33,10 @@ compared with, in *italics*:
 | *Reference* | *NVIDIA cuBLAS, FP16 GEMM* | *NVIDIA RTX 5080* | *118.3 TFLOP/s* | *95%* |
 | Metal simdgroup matrices, fp16 inputs | `MetalSimdTgF16` | Apple M4 Max GPU | 13.6 TFLOP/s | 91% |
 | *Reference* | *Apple Metal Performance Shaders (`MPSMatrixMultiplication`), FP16* | *Apple M4 Max GPU* | *14.6 TFLOP/s* | *98%* |
+
+¹ Built with `-DHPC_NEON_PARAMS=cortex-a76`, cache blocks measured on the
+Pi; with the M4's blocks it runs at 22 GFLOP/s (57%)
+([docs/experiments/pi5-neon](docs/experiments/pi5-neon/README.md)).
 
 The SIMD rows have no reference: no BLAS library was measured on the NEON or
 AVX units (Apple's Accelerate framework runs on the M4's matrix unit). In low precision,
@@ -73,7 +78,7 @@ A family is compiled only where its ISA exists; elsewhere its kernels are
 ## Quick start
 
 Requires CMake ≥ 3.25 and a C++20 compiler (tested with GCC 13.3 / 14 on Linux
-and Apple Clang 17 on macOS). The CUDA toolkit (13.2 / 13.4) is optional;
+x86-64, GCC 12.2 on Raspberry Pi OS (AArch64) and Apple Clang 17 on macOS). The CUDA toolkit (13.2 / 13.4) is optional;
 without it the CUDA targets build against a stub and skip.
 
 ```bash

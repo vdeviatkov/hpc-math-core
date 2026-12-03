@@ -13,6 +13,7 @@ gemm_simd_blocked<Zmm, R, V, TileM, TileK, TileN>(A, B, C);
 | AVX2 | 384 × 256 × 256 FP32, 384 × 256 × 128 FP64 | 256 KiB | AMD Zen 5 |
 | AVX-512 | 512 × 256 × 512 FP32, 512 × 256 × 256 FP64 | 512 KiB | AMD Zen 5 |
 | NEON | 384 × 256 × 256 | 256 KiB FP32, 512 KiB FP64 | Apple M4 Max |
+| NEON, `-DHPC_NEON_PARAMS=cortex-a76` | 768 × 128 × 512 | 256 KiB FP32, 512 KiB FP64 | Cortex-A76 (Raspberry Pi 5) |
 
 All three come from the sweep below. Against the 64-row blocks of stage 2
 (64 × 256 × 256, AVX-512: × 512), the defaults are 9–12% faster at N = 4096 for
@@ -261,6 +262,7 @@ Swept like the blocked kernels, Mc ∈ {64, 128, 256, 512} (NEON: up to
 | AVX2 | 256 × 256 × 512 | the B strip, 256 × 16 floats, is 16 KiB: in L1 |
 | AVX-512 | 128 × 512 × 512 | a 512 × 48-float strip is 96 KiB, twice the L1, yet Kc = 512 beats 256 by ~2%: contiguous rows stream from L2 |
 | NEON | 256 × 512 × 512 | Mc 256–1024, Nc 512–1024 all within 3% on a quiet M4 |
+| NEON, Cortex-A76 | 64 × 1024 × 512 | Mc = 64 decides FP64 at N = 4096 (12.4 GFLOP/s, 128 rows: 7.1); Nc within 1% ([below](#cortex-a76)) |
 
 The Zen 5 grids are flat near the top: the best ten blocks of each family
 and type lie within 2.5% (geometric mean over N). One outlier: NEON FP64 with 1024 × 512 × 2048
@@ -300,6 +302,29 @@ Medians, GFLOP/s (Zen 5: 3 runs; M4: 5 runs, interleaved):
   kernels. (Measured with A copied row-major; the library packs A into
   R-row strips, as the low-precision kernels do, which measured −3% to +10%
   on Zen 5 and −0.5% to +4% on M4 against the row copy at N = 1000–4096.)
+
+### Cortex-A76
+
+On a Raspberry Pi 5 (L1d 64 KiB, L2 512 KiB per core) the M4's blocks
+hold at N = 1000–4000 except at the power-of-two sizes, FP64 at N = 2048
+and both types at N = 4096: `gemm_simd_packed<Q>` falls to
+21.7 GFLOP/s FP32 (57% of 38.4) and 4.4 FP64 (23%), and
+`gemm_simd_blocked<Q>` to 3.3 FP32. The same grids on the Pi choose
+shorter blocks of A and a different k block:
+
+| Kernel | M4 block | A76 block | N = 4096 FP32, M4 → A76 | FP64 |
+|---|---|---|--:|--:|
+| `gemm_simd_packed<Q>` | 256 × 512 × 512 | 64 × 1024 × 512 | 21.7 → 28.0 | 4.4 → 12.0 |
+| `gemm_simd_blocked<Q>` | 384 × 256 × 256 | 768 × 128 × 512 | 3.3 → 5.7–9.4 | 1.4 → 1.6 |
+
+Unlike on the M4 and Zen 5, packing A too matters here: at the M4
+blocks it holds 30.7 FP32 and 13.3 FP64 at N = 4096 (packed B alone:
+22.0, 4.5), and 31.5 / 14.3 at the A76 blocks. N = 2048 FP64 drops as well
+(8.0) while 2000 and 4000 do not, so A read in place at a power-of-two
+stride is the likely cause. Both chosen k values sit at the edge of their
+grids. `-DHPC_NEON_PARAMS=cortex-a76` selects these blocks in
+`simd_params.hpp`; data and method:
+[experiments/pi5-neon](../experiments/pi5-neon/README.md).
 
 The blocked kernels stay the defaults of the main tables, which include
 N = 64 … 512; the packed ones are separate entry points for large N.

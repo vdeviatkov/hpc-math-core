@@ -17,13 +17,17 @@ the measured choices:
 | AVX2 | [avx2.md](avx2.md) | 6 × 2 (6 × 16 FP32) | AMD Zen 5 | 171.7 / 82.8 | 94% / 91% |
 | AVX-512 | [avx512.md](avx512.md) | 8 × 3 (8 × 48 FP32) | AMD Zen 5 | 327.9 / 162.0 | 91% / 90% |
 | NEON | [neon.md](neon.md) | 6 × 4 (6 × 16 FP32) | Apple M4 Max | 123.8 / 62.2 | 86% / 87% |
+| NEON | [neon.md](neon.md#on-a-cortex-a76) | 6 × 4 (6 × 16 FP32) | Cortex-A76 (Raspberry Pi 5) | 34.0 / 14.7 | 89% / 77% |
 | SME2 | [sme.md](sme.md) | 1×4 ZA tiles (16 × 64 FP32, 8 × 32 FP64) | Apple M4 Max, one SME unit | 1,602.9 / 429.5 | 82% / 86% |
 
 The cache blocks around the register tile are template parameters too
 (`gemm_simd_blocked<Ops, R, V, TileM, TileK, TileN>`), swept in
 [blocks.md](blocks.md): taller blocks of A and a B block that fits in half
 of Zen 5's L2 make the kernels 9–50% faster at N = 4096 than 64-row
-blocks.
+blocks. Blocks do not transfer between cores: on the Cortex-A76's 512 KiB
+L2 the M4's blocks drop `gemm_simd_packed<Q>` to 57% of peak at N = 4096,
+and the A76 set (`-DHPC_NEON_PARAMS=cortex-a76`) brings it to 73%
+([blocks.md](blocks.md#cortex-a76)).
 
 Best measured is `gemm_simd_blocked` at its measured tile and its best size
 (N = 64–512) with its default cache block, from the runs in

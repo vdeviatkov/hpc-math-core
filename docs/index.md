@@ -52,7 +52,7 @@ benchmarked with Google Benchmark.
 | ARM SME2, packed and blocked, one core | Apple M4 Max | 1.65 TFLOP/s |
 | CUDA Tensor Cores, TMA + warp specialisation (fp16) | NVIDIA RTX 5080 | 120 TFLOP/s |
 
-- [Benchmark results](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/benchmarks.md) for Apple M4 Max, AMD Zen 5 and RTX 5080
+- [Benchmark results](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/benchmarks.md) for Apple M4 Max, AMD Zen 5, Raspberry Pi 5 (Cortex-A76) and RTX 5080
 - [Kernel map](https://github.com/vdeviatkov/hpc-math-core/blob/main/src/gemm/README.md): every kernel and the technique it adds
 - [Build guide](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/build.md)
 - [Cache background](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/cache-behavior.md)

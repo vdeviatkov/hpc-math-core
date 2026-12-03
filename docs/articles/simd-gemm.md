@@ -716,6 +716,21 @@ recorded runs pass on both machines.
   macOS has no public counter API, so the M4 explanations rest on
   controlled experiments and on reading the generated machine code.
 
+## Addendum: a third core, Cortex-A76
+
+*Added December 2026.* The same NEON kernels on a Raspberry Pi 5
+(Cortex-A76, 2.4 GHz, GCC 12.2) test how far the M4's choices carry. The
+A76 has 2 FMA pipes and a 2-cycle accumulate latency: a peak of 38.4
+GFLOP/s FP32, reached with only 4 accumulators. The 6 × 4 tile still
+works, and on L1-resident packed data the micro-kernel runs at 91–95% of
+peak. The M4's cache blocks do not carry over: at N = 4096 they leave the
+packed kernel at 57% of peak FP32 and 23% FP64 on the A76's 512 KiB L2.
+Blocks measured on the Pi raise that to 73% and 63%, and packing A as well
+reaches 82%. Takeaway 2 holds with the A76's own numbers; the cache blocks
+have to be measured per core
+([benchmarks](https://github.com/vdeviatkov/hpc-math-core/blob/main/docs/benchmarks.md#raspberry-pi-5--cortex-a76-neon),
+[data](https://github.com/vdeviatkov/hpc-math-core/tree/main/docs/experiments/pi5-neon)).
+
 ## Takeaways
 
 1. **Loop order comes first.** The same arithmetic, in the order that
