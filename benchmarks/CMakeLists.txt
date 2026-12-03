@@ -1,3 +1,14 @@
+# Which measured NEON set simd_params.hpp uses for gemm_simd_<kind><Q>: the
+# values chosen on an Apple M4 P-core, or on a Cortex-A76 (Raspberry Pi 5),
+# whose 512 KiB L2 wants smaller blocks (docs/experiments/pi5-neon/).
+set(HPC_NEON_PARAMS "apple-m4" CACHE STRING "Measured NEON tile/block set: apple-m4 or cortex-a76")
+set_property(CACHE HPC_NEON_PARAMS PROPERTY STRINGS apple-m4 cortex-a76)
+if(HPC_NEON_PARAMS STREQUAL "cortex-a76")
+    add_compile_definitions(HPC_NEON_PARAMS_CORTEX_A76=1)
+elseif(NOT HPC_NEON_PARAMS STREQUAL "apple-m4")
+    message(FATAL_ERROR "HPC_NEON_PARAMS must be apple-m4 or cortex-a76, got '${HPC_NEON_PARAMS}'")
+endif()
+
 add_executable(bench_gemm bench_gemm.cpp)
 target_link_libraries(bench_gemm PRIVATE hpc_math_core benchmark::benchmark)
 

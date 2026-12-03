@@ -1,0 +1,10 @@
+isa,instruction,ops_per_instruction,accumulators,cycles_per_instruction,instructions_per_cycle,gops
+neon,fmla_4s_f32,8,1,2.000,0.50,9.6
+neon,fmla_4s_f32,8,8,0.500,2.00,38.4
+neon,fmla_4s_f32,8,16,0.500,2.00,38.4
+neon,fmla_8h_f16,16,1,2.000,0.50,19.2
+neon,fmla_8h_f16,16,8,0.500,2.00,76.8
+neon,fmla_8h_f16,16,16,0.500,2.00,76.8
+neon,sdot,32,1,1.000,1.00,76.8
+neon,sdot,32,8,0.500,2.00,153.6
+neon,sdot,32,16,0.500,2.00,153.6

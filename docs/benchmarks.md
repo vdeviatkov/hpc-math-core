@@ -1,6 +1,6 @@
 # Benchmark Results
 
-Measured throughput for every kernel family in this repository, on the three
+Measured throughput for every kernel family in this repository, on the four
 machines it has been verified on. All numbers come from
 `bench_gemm` / `bench_gemm_cuda` / `bench_gemm_metal` and, for low
 precision, `bench_gemm_lowp` / `bench_gemm_lowp_cuda` (Google Benchmark)
@@ -14,6 +14,7 @@ Contents
 - [Deriving GFLOP/s](#deriving-gflops)
 - [Apple M4 Max](#apple-m4-max) — scalar · NEON · SME2 (one and several units) · AMX · KleidiAI
 - [Apple M4 Max GPU — Metal](#apple-m4-max-gpu--metal) — Metal Levels 0-5 · MPS reference
+- [Raspberry Pi 5](#raspberry-pi-5--cortex-a76-neon) — scalar · NEON on a 2-pipe Cortex-A76
 - [AMD Zen 5](#amd-zen-5--avx2--avx-512-linux--gcc) — scalar · AVX2 · AVX-512
 - [NVIDIA RTX 5080](#nvidia-rtx-5080--cuda) — CUDA Levels 0-8 · cuBLAS reference
 - [Low precision](#low-precision-bf16-fp16-int8-fp8) — bf16 · fp16 · INT8 · FP8 on all three machines
@@ -34,6 +35,8 @@ FP32 throughput at a small and a large size: N = 256 and 4096 on the CPU, N = 10
 | Scalar, cache-blocked (`gemm_blocked`) | Apple M4 Max | — | 64 × 64 × 64 | ~130 | 80 (62%) | 29 (22%) |
 | ARM NEON, blocked (`gemm_simd_blocked<Q>`) ⁴ | Apple M4 Max | 6 × 16 | 384 × 256 × 256 | 144 | 123 (85%) | 101 (70%) |
 | ARM NEON, packed B (`gemm_simd_packed<Q>`) ⁴ | Apple M4 Max | 6 × 16 | 256 × 512 × 512 | 144 | 121 (84%) | **121 (84%)** |
+| ARM NEON, blocked (`gemm_simd_blocked<Q>`) ⁹ | Cortex-A76 (Raspberry Pi 5) | 6 × 16 | 768 × 128 × 512 | 38.4 | 31 (79%) | 6 (16%) |
+| ARM NEON, packed B (`gemm_simd_packed<Q>`) ⁹ | Cortex-A76 (Raspberry Pi 5) | 6 × 16 | 64 × 1024 × 512 | 38.4 | 32 (84%) | **28 (73%)** |
 | AVX2, blocked (`gemm_simd_blocked<Ymm>`) ⁴ | AMD Zen 5, GCC | 6 × 16 | 384 × 256 × 256 | 183 | 170 (93%) | 104 (57%) |
 | AVX2, packed B (`gemm_simd_packed<Ymm>`) ⁴ | AMD Zen 5, GCC | 6 × 16 | 256 × 256 × 512 | 183 | 166 (91%) | **167 (91%)** |
 | AVX-512, blocked (`gemm_simd_blocked<Zmm>`) ⁴ | AMD Zen 5, GCC | 8 × 48 | 512 × 256 × 512 | 365 | 325 (89%) | 294 (81%) |
@@ -62,10 +65,11 @@ Small matrices favour the CPU's vector units: at N = 256 one core's SIMD kernels
 ² GPU time of the GEMM alone, data already on the GPU (as the CPU rows measure the multiplication alone). At N = 16384, the largest size measured: 28.5 (`gemm_cuda_vectorized`), 38.9 (cuBLAS SGEMM), 120.3 (`gemm_cuda_tma`, 96%) and 121.2 TFLOP/s (cuBLAS FP16); tile sizes from a sweep of every level ([docs/kernels/cuda.md](kernels/cuda.md); [§ CUDA](#nvidia-rtx-5080--cuda)).
 ³ fp16 inputs, fp32 accumulate; `gemm_cuda_tma` reaches 99% of cuBLAS FP16 on the same GPU at N = 8192 and 16384 (Level 7, `gemm_cuda_wmma_pipelined`: 107.9 TFLOP/s at N = 8192, 91%; 87% at N = 16384).
 ⁴ Default register tiles (NEON 6×4, AVX2 6×2, AVX-512 8×3) and cache blocks; blocked and packed of each ISA measured in the same session (medians of 3 on Zen 5 and 5 on M4, [packed-b](experiments/packed-b/README.md)). Blocked reads B in place and is fastest at small N; packed copies each block of B into contiguous strips (GotoBLAS order) and stays flat from N = 1024 up, where B's power-of-two row strides cost the blocked kernels up to 38% (AVX2). The copy costs 5–13% at N = 64. The best shape in the full sweeps reaches 331 GFLOP/s (91%) on AVX-512, the 14×2 tile at N = 256 ([docs/kernels](kernels/README.md)).
-⁵ Peak = execution units × lanes × 2 flops per FMA × the clock measured during that row's runs. M4 Max P-core: 4 FMA pipes × 128-bit; ~4.05 GHz (3.96–4.13, moving with background load) in the scalar run → ~130 GFLOP/s, 4.49 GHz in the NEON run → 144. Zen 5: 2 FMA pipes × 256-bit (AVX2) or × 512-bit (AVX-512) at 5.71 GHz → 183 / 365. M4 Max SME2: 1 `FMOPA` per cycle, 512 flops, per unit → 1.96 TFLOP/s, 3.93 for both units ⁶. RTX 5080: 84 SMs × 128 FP32 lanes at 2.83–2.90 GHz → 60.9 TFLOP/s; Tensor Cores 84 SMs × 512 fp16 → fp32 flops per cycle at 2.90 GHz → 124.7, the rate the `mma.sync` microbenchmark implies. M4 Max GPU (40 cores): 14.9 TFLOP/s measured FMA peak in the same session, at the GPU's top clock of 1578 MHz (logged with `powermetrics`), which is 92% of 40 cores × 128 lanes × 2 × 1.578 GHz = 16.2; fp16 inputs run at the f32 rate (15.8, 98%). The CPU and CUDA microbenchmarks reach 98–100% of these figures ([cpu-simd](experiments/cpu-simd/README.md), [GPU article](articles/gpu-gemm.md)).
+⁵ Peak = execution units × lanes × 2 flops per FMA × the clock measured during that row's runs. M4 Max P-core: 4 FMA pipes × 128-bit; ~4.05 GHz (3.96–4.13, moving with background load) in the scalar run → ~130 GFLOP/s, 4.49 GHz in the NEON run → 144. Cortex-A76: 2 FMA pipes × 128-bit at 2.40 GHz → 38.4. Zen 5: 2 FMA pipes × 256-bit (AVX2) or × 512-bit (AVX-512) at 5.71 GHz → 183 / 365. M4 Max SME2: 1 `FMOPA` per cycle, 512 flops, per unit → 1.96 TFLOP/s, 3.93 for both units ⁶. RTX 5080: 84 SMs × 128 FP32 lanes at 2.83–2.90 GHz → 60.9 TFLOP/s; Tensor Cores 84 SMs × 512 fp16 → fp32 flops per cycle at 2.90 GHz → 124.7, the rate the `mma.sync` microbenchmark implies. M4 Max GPU (40 cores): 14.9 TFLOP/s measured FMA peak in the same session, at the GPU's top clock of 1578 MHz (logged with `powermetrics`), which is 92% of 40 cores × 128 lanes × 2 × 1.578 GHz = 16.2; fp16 inputs run at the f32 rate (15.8, 98%). The CPU and CUDA microbenchmarks reach 98–100% of these figures ([cpu-simd](experiments/cpu-simd/README.md), [GPU article](articles/gpu-gemm.md)).
 ⁶ Apple publishes no figures for its matrix unit. These are measured: `FMOPA` issues once per cycle with four accumulator tiles, 512 FP32 flops each ([part 2](articles/sme2-gemm.md)); `gemm_amx` runs on both P-clusters' units. The `gemm_sme` row peaks at 1.63 TFLOP/s at N = 4000.
 ⁷ Wall-clock time, 8 threads; 110% of Accelerate with all cores at N=4096, 87% at N=1024 ([§ Several SME units](#several-sme-units-gemm_sme_mt)). Below N ≈ 512 creating 8 threads per call costs more than it saves.
 ⁸ GPU time of the GEMM alone; median of 3 sessions of 10 interleaved repetitions, High Power mode on AC, GPU clock logged; session medians agree within 4.1%. Best figures 12.4 (`MetalSimdTg`, N = 2048), 13.7 (`MetalSimdTgF16`, N = 4096) and 13.5 / 14.8 TFLOP/s (MPS / MPS fp16) ([§ Metal](#apple-m4-max-gpu--metal)).
+⁹ Built with `-DHPC_NEON_PARAMS=cortex-a76`, the blocks chosen by sweeps on the Pi (the M4's blocks give 22 GFLOP/s, 57%, at N = 4096); medians of 3 interleaved repetitions. The blocked N = 4096 cell is noisy (5.7–9.4 GFLOP/s). Packing A too holds 31.5 (82%) at N = 4096 ([§ Raspberry Pi 5](#raspberry-pi-5--cortex-a76-neon), [pi5-neon](experiments/pi5-neon/README.md)).
 
 Low precision at the same sizes as above: N = 256 and 4096 on the CPU, N = 1024 and 8192 on the GPU. A multiply-add counts as 2 operations, so for bf16 GOP/s equal GFLOP/s ([article 5](articles/lowp-gemm.md)):
 
@@ -368,6 +372,94 @@ Peak per family on this machine:
 | `gemm_amx` (Accelerate) | **830** | **3,231** | 3.9× |
 
 ---
+## Raspberry Pi 5 — Cortex-A76 NEON
+
+> **Machine:** Raspberry Pi 5 Model B, 4 × Cortex-A76 at 2.4 GHz, Raspberry Pi OS (Debian 12), GCC 12.2, C++20
+> **Build:** `cmake -B build -DCMAKE_BUILD_TYPE=Release` → `-O3 -march=native -ffast-math -funroll-loops`; `-DHPC_NEON_PARAMS=cortex-a76` for the A76 rows
+> **CPU Caches:** L1d 64 KiB · L2 512 KiB per core · L3 2 MiB shared
+> **Load Average:** ≈ 1.0 (the benchmark alone), pinned to core 3, `performance` governor; 59–74 °C, never throttled
+
+Scalar and NEON only: the A76 has no SVE or SME, and lacks the bf16, `i8mm`
+and FHM instructions the low-precision kernels need. Raw data, sweeps and
+method: [experiments/pi5-neon](experiments/pi5-neon/README.md).
+
+### GFLOP/s by kernel and size
+
+double (f64)
+
+| Kernel | N=64 | N=256 | N=512 | N=1024 | N=4096 |
+|---|---|---|---|---|---|
+| `gemm_naive` | 4.10 | 1.07 | 0.39 | 0.09 | 0.02 |
+| `gemm_reordered` | 5.63 | 5.45 | 5.12 | 3.76 | 3.40 |
+| `gemm_blocked` | 5.55 | 4.43 | 4.31 | 3.74 | 2.29 |
+| `gemm_simd_reordered<Q>` | 5.68 | 5.46 | 5.17 | 3.75 | 3.40 |
+| `gemm_simd_blocked<Q>`, M4 set | 14.70 | 10.15 | 6.31 | 5.04 | 1.39 |
+| `gemm_simd_blocked<Q>`, A76 set | 14.69 | 12.98 | 8.05 | 5.77 | 1.62 |
+| `gemm_simd_packed<Q>`, M4 set | 13.90 | 15.37 | 14.53 | 14.32 | 4.42 |
+| `gemm_simd_packed<Q>`, A76 set | 14.14 | 15.21 | 14.32 | 14.97 | 12.01 |
+
+float (f32)
+
+| Kernel | N=64 | N=256 | N=512 | N=1024 | N=4096 |
+|---|---|---|---|---|---|
+| `gemm_naive` | 4.50 | 1.19 | 0.52 | 0.20 | 0.04 |
+| `gemm_reordered` | 10.29 | 11.57 | 11.73 | 10.27 | 6.91 |
+| `gemm_blocked` | 9.82 | 9.49 | 8.42 | 7.82 | 4.14 |
+| `gemm_simd_reordered<Q>` | 10.09 | 11.10 | 11.59 | 10.30 | 6.90 |
+| `gemm_simd_blocked<Q>`, M4 set | 34.01 | 31.68 | 20.60 | 12.67 | 3.32 |
+| `gemm_simd_blocked<Q>`, A76 set | 34.00 | 30.51 | 26.23 | 18.14 | 6.09 |
+| `gemm_simd_packed<Q>`, M4 set | 29.07 | 32.72 | 31.47 | 31.31 | 21.72 |
+| `gemm_simd_packed<Q>`, A76 set | 29.45 | 32.13 | 30.87 | 31.80 | 27.97 |
+
+Medians of 3 interleaved repetitions (`gemm_naive`: one run). "M4 set" is
+the default build, with the blocks chosen on the M4; "A76 set" is
+`-DHPC_NEON_PARAMS=cortex-a76`. `gemm_simd_blocked<Q>` f32 at N = 4096
+varies 5.7–9.4 between repetitions.
+
+### Speedup vs `gemm_naive`
+
+f64
+
+| N | Naive | Reordered | ×naive | Blocked | ×naive | NeonPacked (A76) | ×naive |
+|---|---|---|---|---|---|---|---|
+| 64 | 128 µs | 93.1 µs | 1.4× | 94.5 µs | 1.4× | 37.1 µs | 3.4× |
+| 256 | 31,327 µs | 6,157 µs | 5.1× | 7,582 µs | 4.1× | 2,205 µs | 14.2× |
+| 512 | 692,783 µs | 52,431 µs | 13.2× | 62,351 µs | 11.1× | 18,752 µs | 36.9× |
+| 1024 | 24.18 s | 571,027 µs | 42.4× | 573,439 µs | 42.2× | 143,451 µs | 168.6× |
+| 4096 | 5,645 s | 40.37 s | 139.8× | 59.93 s | 94.2× | 11.45 s | 493.1× |
+
+f32
+
+| N | Naive | Reordered | ×naive | Blocked | ×naive | NeonPacked (A76) | ×naive |
+|---|---|---|---|---|---|---|---|
+| 64 | 117 µs | 51.0 µs | 2.3× | 53.4 µs | 2.2× | 17.8 µs | 6.5× |
+| 256 | 28,186 µs | 2,900 µs | 9.7× | 3,536 µs | 8.0× | 1,044 µs | 27.0× |
+| 512 | 515,849 µs | 22,885 µs | 22.5× | 31,873 µs | 16.2× | 8,697 µs | 59.3× |
+| 1024 | 10.67 s | 209,033 µs | 51.0× | 274,567 µs | 38.8× | 67,534 µs | 157.9× |
+| 4096 | 3,359 s | 19.90 s | 168.8× | 33.19 s | 101.2× | 4.91 s | 683.5× |
+
+### Key observations
+
+The A76 peaks at 38.4 GFLOP/s f32 and 19.2 f64: 2 FMA pipes of 128 bits,
+a quarter of the M4 P-core's throughput per cycle. Its accumulate latency is
+2 cycles, so 4 independent accumulators reach the peak (the M4 needs about
+16); on L1-resident packed data the micro-kernel runs at 91–95%
+([`fma_peak`, `simd_microkernel`](experiments/pi5-neon/README.md#peaks)).
+
+The M4's blocks do not transfer. They hold `gemm_simd_packed<Q>` at
+81–85% at N = 256–1024 and drop it to 57% f32 and 23% f64 at N = 4096. A
+short M block (64 rows of A instead of 256) and a long k block (1024
+instead of 512) bring N = 4096 to 73% and 63%. Packing A as well removes
+the drop at either set of blocks, which points at A read in place at a
+power-of-two row stride.
+
+Without NEON intrinsics the compiler's auto-vectorised loops (`gemm_reordered`,
+`gemm_blocked`) reach only 10–12 GFLOP/s f32, 30% of peak, against 83 (64%)
+on the M4. `gemm_naive` at N = 4096 runs at 0.02–0.04 GFLOP/s: 94 minutes
+for one f64 multiplication, which the packed kernel does in 11 s.
+
+---
+
 ## AMD Zen 5 — AVX2 + AVX-512 (Linux / GCC)
 
 > **Machine:** AMD Ryzen 9 9950X (Zen 5), 16C/32T, 5.71 GHz measured on one core under load, Ubuntu 24.04, GCC 13.3, C++20

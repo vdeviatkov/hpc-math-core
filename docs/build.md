@@ -25,6 +25,7 @@ toolchains the suite has been built and tested with:
 | Machine | Compiler | CUDA |
 |---|---|---|
 | Apple M4 Max, macOS 26 | Apple Clang 17 | — |
+| Raspberry Pi 5 (Cortex-A76), GCC 12.2, `-DHPC_NEON_PARAMS=cortex-a76` | Scalar · NEON · Scalar-Pf · NEON-Pf | AVX2 · AVX-512 · SME · AMX · KleidiAI · Metal · CUDA · low-precision NEON kernels (need bf16, `i8mm`, FHM) |
 | AMD Ryzen 9 9950X + RTX 5080, Ubuntu 24.04 | GCC 13.3; Clang 18.1 (CPU benchmarks only) | 13.2 and 13.4 |
 | CI: `ubuntu-24.04` x86-64 and arm64, `macos-15` | GCC 14; Apple Clang | — (stub) |
 
@@ -69,6 +70,7 @@ Windows build has been run or tested.
 | `HPC_MARCH` | `native` | Value passed to `-march=`. Set to `x86-64-v3` for a portable AVX2 build (used by CI); empty string disables the flag. Ignored by MSVC. |
 | `HPC_ENABLE_AVX512` | `OFF` | Adds AVX-512 compile flags (`-mavx512f…` / MSVC `/arch:AVX512`). Not needed with the default `-march=native` on an AVX-512 CPU, which already enables AVX-512; use it for MSVC or a non-native `HPC_MARCH`. ⚠ SIGILL on CPUs without AVX-512. |
 | `HPC_ENABLE_SME` | `OFF` | ARM SME2 kernels. Runs a compile-*and-execute* probe for SME2 loads and FP32/FP64 FMOPA at configure time; when an `-mcpu` flag wins (`-mcpu=apple-m4` on Apple Silicon), it replaces `HPC_MARCH`. See below. |
+| `HPC_NEON_PARAMS` | `apple-m4` | Which measured NEON register tile and cache blocks the benchmarks use (`benchmarks/simd_params.hpp`): `apple-m4`, or `cortex-a76` for a Raspberry Pi 5 ([experiments/pi5-neon](experiments/pi5-neon/README.md)). Benchmarks only; the kernels take these as template parameters. |
 | `HPC_ENABLE_AMX` | `ON` on Apple, `OFF` elsewhere | Apple AMX via Accelerate.framework (`cblas_sgemm`/`cblas_dgemm`). See below. |
 | `HPC_ENABLE_KLEIDIAI` | `ON` when the SME probe passed, else `OFF` | Fetches Arm KleidiAI v1.31.0 (FetchContent) for its SME2 f32 reference GEMM. |
 | `HPC_ENABLE_METAL` | `ON` on Apple, `OFF` elsewhere | Metal GEMM kernels on the Apple GPU (`bench_gemm_metal`, `hpc_tests_metal`). The shaders in `src/metal/gemm.metal` are embedded into the binary at configure time and compiled when first used, so no offline Metal toolchain is needed. Elsewhere a stub is built and the Metal rows skip. |

@@ -10,7 +10,8 @@
  * bench_gemm chose (<Isa>Tile, <Isa>Block, <Isa>PackBlock rows), with the
  * data and reasoning in docs/kernels/ and docs/experiments/packed-b/.
  * They are the best on the machines measured (AMD Zen 5 for AVX2 and
- * AVX-512, Apple M4 for NEON), not universal optima.
+ * AVX-512; Apple M4 for NEON by default, or a Cortex-A76 with
+ * -DHPC_NEON_PARAMS=cortex-a76), not universal optima.
  *
  *   R × V               register tile: R rows × V vectors of C
  *   TileM/TileK/TileN   gemm_simd_blocked's cache block
@@ -57,6 +58,23 @@ struct SimdParams<gemm::Zmm> {
     static constexpr std::size_t Mc = 128, Kc = 512, Nc = 512;
 };
 
+#if defined(HPC_NEON_PARAMS_CORTEX_A76)
+// Cortex-A76 (Raspberry Pi 5), selected with -DHPC_NEON_PARAMS=cortex-a76.
+// 2 FMA pipes with a 2-cycle accumulate latency: 4 accumulators reach the
+// peak, and 6 × 4 is still the best or within 5% of it at every size. The
+// blocks are smaller in M and in k than the M4's: a k block of 128
+// (blocked) and Mc = 64 (packed) keep N = 4096 from collapsing on the
+// 512 KiB L2 (docs/experiments/pi5-neon/). TileK = 128 and Kc = 1024 are
+// edges of bench_gemm's grids.
+template <>
+struct SimdParams<gemm::Q> {
+    static constexpr int R = 6, V = 4;
+    static constexpr std::size_t TileM = 768, TileK = 128;
+    template <typename T>
+    static constexpr std::size_t TileN = 512;
+    static constexpr std::size_t Mc = 64, Kc = 1024, Nc = 512;
+};
+#else
 // Apple M4. 24 accumulators, 4 B vectors and one element of A (29 of 32
 // registers); the P-core needs 12–16 accumulators for its 4 FMA pipes
 // (docs/kernels/neon.md, blocks.md).
@@ -68,6 +86,7 @@ struct SimdParams<gemm::Q> {
     static constexpr std::size_t TileN = 256;
     static constexpr std::size_t Mc = 256, Kc = 512, Nc = 512;
 };
+#endif
 
 template <template <typename> class Ops>
 struct LowpParams;
